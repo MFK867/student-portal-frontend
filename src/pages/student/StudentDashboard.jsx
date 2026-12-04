@@ -910,8 +910,8 @@ export const StudentDashboard = () => {
             </p>
           </div>
 
-          {/* Search, Section Filter & Section Sort */}
-          <div className="flex flex-col md:flex-row gap-3">
+          {/* Search & Section Filter */}
+          <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
               value={searchQuery}
@@ -928,15 +928,6 @@ export const StudentDashboard = () => {
               <option value="5A">Section 5A</option>
               <option value="5B">Section 5B</option>
               <option value="5C">Section 5C</option>
-            </select>
-            <select
-              value={sortOrder}
-              onChange={(e) => setSortOrder(e.target.value)}
-              className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-            >
-              <option value="section_asc">Sort: Section (5A &rarr; 5C)</option>
-              <option value="section_desc">Sort: Section (5C &rarr; 5A)</option>
-              <option value="newest">Sort: Newest First</option>
             </select>
           </div>
 

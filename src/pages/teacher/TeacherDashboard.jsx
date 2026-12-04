@@ -322,26 +322,16 @@ export const TeacherDashboard = () => {
               </button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div>
               <select
                 value={sectionFilter}
                 onChange={(e) => setSectionFilter(e.target.value)}
-                className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
               >
-                <option value="ALL">All Sections</option>
+                <option value="ALL">All Sections (5A, 5B, 5C)</option>
                 <option value="5A">Section 5A</option>
                 <option value="5B">Section 5B</option>
                 <option value="5C">Section 5C</option>
-              </select>
-
-              <select
-                value={sortOrder}
-                onChange={(e) => setSortOrder(e.target.value)}
-                className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-              >
-                <option value="section_asc">Sort: 5A &rarr; 5C</option>
-                <option value="section_desc">Sort: 5C &rarr; 5A</option>
-                <option value="newest">Sort: Newest</option>
               </select>
             </div>
           </div>
