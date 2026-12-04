@@ -45,8 +45,8 @@ export const LoginPage = () => {
           <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-slate-900 text-white font-bold text-sm font-mono mb-3">
             PP
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Project Portal Login</h1>
-          <p className="text-xs text-slate-500 mt-1">Semester Project Submission for 5A 5B 5C</p>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Project Submission Portal</h1>
+          <p className="text-xs text-slate-500 mt-1">Project Submission for BS-CS 5A 5B 5C</p>
         </div>
 
         {/* Error Notice */}

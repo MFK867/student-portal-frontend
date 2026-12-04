@@ -31,11 +31,11 @@ export const Navbar = () => {
           <div>
             <div className="flex items-center space-x-2">
               <span className="text-sm font-bold tracking-tight text-slate-900">
-                PROJECT PORTAL
+                Project Submission Portal
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium block">
-              {isStudent ? 'BS CS 5th Semester (5A, 5B, 5C) • Submission Workspace' : 'BS CS 5th Semester (5A, 5B, 5C) • Evaluation Desk'}
+              Project Submission for BS-CS 5A 5B 5C
             </span>
           </div>
         </Link>

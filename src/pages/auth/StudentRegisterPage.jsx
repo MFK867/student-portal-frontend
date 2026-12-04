@@ -70,7 +70,7 @@ export const StudentRegisterPage = () => {
             PP
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h1>
-          <p className="text-xs text-slate-500 mt-1">Semester Project Submission for 5A 5B 5C (BS CS)</p>
+          <p className="text-xs text-slate-500 mt-1">Project Submission for BS-CS 5A 5B 5C</p>
         </div>
 
         {/* Error Notice */}
