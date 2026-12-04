@@ -8,6 +8,15 @@ import {
   downloadProjectFile
 } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import ProjectImageGallery from '../../components/ProjectImageGallery';
+
+const normalizeSec = (sec) => {
+  const s = (sec || '5A').toString().trim().toUpperCase();
+  if (s === 'A' || s === '5A') return '5A';
+  if (s === 'B' || s === '5B') return '5B';
+  if (s === 'C' || s === '5C') return '5C';
+  return s;
+};
 
 export const TeacherDashboard = () => {
   const { user } = useAuth();
@@ -17,6 +26,8 @@ export const TeacherDashboard = () => {
   const [loadingList, setLoadingList] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL', 'PENDING', 'GRADED'
+  const [sectionFilter, setSectionFilter] = useState('ALL'); // 'ALL', '5A', '5B', '5C'
+  const [sortOrder, setSortOrder] = useState('section_asc'); // 'section_asc', 'section_desc', 'newest'
 
   // Selected Submission & Criteria
   const [selectedId, setSelectedId] = useState(null);
@@ -193,20 +204,35 @@ export const TeacherDashboard = () => {
     }
   };
 
-  // Filter submissions
-  const filteredSubmissions = submissions.filter(sub => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      sub.project_title.toLowerCase().includes(q) ||
-      sub.student_owner?.name?.toLowerCase().includes(q) ||
-      sub.student_profile?.student_id?.toLowerCase().includes(q) ||
-      sub.submission_code.toLowerCase().includes(q);
+  // Filter & sort submissions
+  const filteredSubmissions = submissions
+    .filter(sub => {
+      const q = searchQuery.toLowerCase();
+      const sec = normalizeSec(sub.student_profile?.section);
+      const matchesSearch =
+        sub.project_title.toLowerCase().includes(q) ||
+        sub.student_owner?.name?.toLowerCase().includes(q) ||
+        sub.student_profile?.student_id?.toLowerCase().includes(q) ||
+        sub.submission_code.toLowerCase().includes(q) ||
+        sec.toLowerCase().includes(q);
 
-    if (!matchesSearch) return false;
-    if (statusFilter === 'PENDING') return !sub.evaluation;
-    if (statusFilter === 'GRADED') return !!sub.evaluation;
-    return true;
-  });
+      if (!matchesSearch) return false;
+      if (sectionFilter !== 'ALL' && sec !== sectionFilter) return false;
+      if (statusFilter === 'PENDING') return !sub.evaluation;
+      if (statusFilter === 'GRADED') return !!sub.evaluation;
+      return true;
+    })
+    .sort((a, b) => {
+      if (sortOrder === 'section_asc') {
+        const cmp = normalizeSec(a.student_profile?.section).localeCompare(normalizeSec(b.student_profile?.section));
+        return cmp !== 0 ? cmp : b.id - a.id;
+      }
+      if (sortOrder === 'section_desc') {
+        const cmp = normalizeSec(b.student_profile?.section).localeCompare(normalizeSec(a.student_profile?.section));
+        return cmp !== 0 ? cmp : b.id - a.id;
+      }
+      return b.id - a.id;
+    });
 
   return (
     <div className="space-y-6">
@@ -295,6 +321,29 @@ export const TeacherDashboard = () => {
                 Graded
               </button>
             </div>
+
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <select
+                value={sectionFilter}
+                onChange={(e) => setSectionFilter(e.target.value)}
+                className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              >
+                <option value="ALL">All Sections</option>
+                <option value="5A">Section 5A</option>
+                <option value="5B">Section 5B</option>
+                <option value="5C">Section 5C</option>
+              </select>
+
+              <select
+                value={sortOrder}
+                onChange={(e) => setSortOrder(e.target.value)}
+                className="px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+              >
+                <option value="section_asc">Sort: 5A &rarr; 5C</option>
+                <option value="section_desc">Sort: 5C &rarr; 5A</option>
+                <option value="newest">Sort: Newest</option>
+              </select>
+            </div>
           </div>
 
           {/* Submissions Cards */}
@@ -308,6 +357,7 @@ export const TeacherDashboard = () => {
             <div className="space-y-2.5 max-h-[750px] overflow-y-auto pr-1">
               {filteredSubmissions.map((sub) => {
                 const isSelected = sub.id === selectedId;
+                const sec = normalizeSec(sub.student_profile?.section);
                 return (
                   <div
                     key={sub.id}
@@ -318,10 +368,17 @@ export const TeacherDashboard = () => {
                         : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 text-slate-900'
                     }`}
                   >
-                    <div className="flex justify-between items-start">
-                      <span className={`text-[11px] font-mono font-medium ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
-                        {sub.submission_code}
-                      </span>
+                    <div className="flex justify-between items-start gap-2">
+                      <div className="flex items-center gap-1.5">
+                        <span className={`text-[11px] font-mono font-medium ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                          {sub.submission_code}
+                        </span>
+                        <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                          isSelected ? 'bg-slate-700 text-white' : 'bg-slate-100 text-slate-700'
+                        }`}>
+                          {sec}
+                        </span>
+                      </div>
                       <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
                         isSelected
                           ? 'border-slate-700 bg-slate-800 text-slate-200'
@@ -391,11 +448,20 @@ export const TeacherDashboard = () => {
                     <span className="text-slate-600 font-mono text-xs">{selectedSubmission.student_profile?.student_id}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] font-semibold tracking-wider block">Department &amp; Category</span>
-                    <span className="text-slate-900 font-medium text-xs mt-0.5 block">{selectedSubmission.department?.name || 'Computing'}</span>
+                    <span className="text-slate-500 uppercase text-[10px] font-semibold tracking-wider block">Class Section &amp; Category</span>
+                    <span className="text-slate-900 font-semibold text-xs mt-0.5 block">
+                      BS CS 5th Sem &bull; Section {normalizeSec(selectedSubmission.student_profile?.section)}
+                    </span>
                     <span className="text-slate-600 text-xs">{selectedSubmission.category?.name}</span>
                   </div>
                 </div>
+
+                {/* Project Gallery Carousel (4 Images) */}
+                <ProjectImageGallery
+                  images={selectedSubmission.project_images}
+                  fallbackTitleUrl={selectedSubmission.title_image_url}
+                  projectTitle={selectedSubmission.project_title}
+                />
 
                 {/* Team Members */}
                 {selectedSubmission.team_members && selectedSubmission.team_members.length > 0 && (

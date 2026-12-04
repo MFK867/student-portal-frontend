@@ -15,7 +15,7 @@ export const DashboardLayout = () => {
 
       {/* Clean Minimalist Footer */}
       <footer className="py-4 px-6 border-t border-slate-200 text-center text-xs text-slate-500 bg-white">
-        Project Submission &amp; Evaluation Desk &bull; Academic Portal
+        Semester Project Submission for 5A 5B 5C &bull; BS Computer Science (5th Semester)
       </footer>
     </div>
   );

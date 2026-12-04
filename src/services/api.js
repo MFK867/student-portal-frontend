@@ -1,7 +1,24 @@
 import axios from 'axios';
 
+export const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+
+export const resolveImageUrl = (url) => {
+  if (!url) return null;
+  if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url;
+  }
+  if (API_BASE_URL.startsWith('http')) {
+    const cleanBase = API_BASE_URL.replace(/\/api\/?$/, '');
+    if (url.startsWith('/api/')) {
+      return `${cleanBase}${url}`;
+    }
+    return `${API_BASE_URL.replace(/\/$/, '')}/${url.replace(/^\//, '')}`;
+  }
+  return url.startsWith('/') ? url : `/${url}`;
+};
+
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || '/api',
+  baseURL: API_BASE_URL,
   headers: {
     'Content-Type': 'application/json',
   },

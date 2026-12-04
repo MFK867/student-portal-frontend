@@ -9,7 +9,7 @@ export const Navbar = () => {
   const teacherProfile = user?.teacher_profile;
 
   const roleLabel = isStudent
-    ? (studentProfile?.student_id || 'Student')
+    ? `${studentProfile?.student_id || 'Student'} • ${studentProfile?.section || '5A'}`
     : (user?.role === 'admin' ? 'Administrator' : (teacherProfile?.designation || 'Faculty Evaluator'));
 
   const getInitials = (name) => {
@@ -35,7 +35,7 @@ export const Navbar = () => {
               </span>
             </div>
             <span className="text-[11px] text-slate-500 font-medium block">
-              {isStudent ? 'Student Submission Workspace' : 'Faculty Evaluation Desk'}
+              {isStudent ? 'BS CS 5th Semester (5A, 5B, 5C) • Submission Workspace' : 'BS CS 5th Semester (5A, 5B, 5C) • Evaluation Desk'}
             </span>
           </div>
         </Link>

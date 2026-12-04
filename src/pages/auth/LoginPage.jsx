@@ -46,7 +46,7 @@ export const LoginPage = () => {
             PP
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">Project Portal Login</h1>
-          <p className="text-xs text-slate-500 mt-1">Single sign-in for students, faculty, and administrators</p>
+          <p className="text-xs text-slate-500 mt-1">Semester Project Submission for 5A 5B 5C</p>
         </div>
 
         {/* Error Notice */}

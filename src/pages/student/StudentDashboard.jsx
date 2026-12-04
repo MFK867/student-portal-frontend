@@ -8,10 +8,48 @@ import {
   uploadTitleImage,
   getShowcaseProjects,
   getCategories,
-  getDepartments,
-  downloadProjectFile
+  downloadProjectFile,
+  resolveImageUrl
 } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
+import ProjectImageGallery from '../../components/ProjectImageGallery';
+
+const IMAGE_SLOTS = [
+  {
+    slot: 'title',
+    label: 'Title Image',
+    hint: 'Main cover visual or banner representing your project.'
+  },
+  {
+    slot: 'explanatory',
+    label: 'Explanatory Diagram',
+    hint: 'System architecture, workflow, ER diagram, or block diagram.'
+  },
+  {
+    slot: 'interface',
+    label: 'Interface Preview',
+    hint: 'Screenshot of your app interface, dashboard, or prototype.'
+  },
+  {
+    slot: 'results',
+    label: 'Output & Results',
+    hint: 'Working output screen, evaluation metrics, or execution demo.'
+  }
+];
+
+const EMPTY_IMAGES = {
+  title: '',
+  explanatory: '',
+  interface: '',
+  results: ''
+};
+
+const EMPTY_IMAGE_FILES = {
+  title: null,
+  explanatory: null,
+  interface: null,
+  results: null
+};
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
@@ -39,18 +77,18 @@ export const StudentDashboard = () => {
 
   const [srsFile, setSrsFile] = useState(null);
   const [codeFile, setCodeFile] = useState(null);
-  const [titleImageFile, setTitleImageFile] = useState(null);
-  const [titleImageUrl, setTitleImageUrl] = useState('');
+  const [imageFiles, setImageFiles] = useState({ ...EMPTY_IMAGE_FILES });
+  const [imageUrls, setImageUrls] = useState({ ...EMPTY_IMAGES });
 
   // Auxiliary data
   const [categories, setCategories] = useState([]);
-  const [departments, setDepartments] = useState([]);
 
   // All Projects Directory State
   const [showcaseProjects, setShowcaseProjects] = useState([]);
   const [loadingShowcase, setLoadingShowcase] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedDept, setSelectedDept] = useState('');
+  const [selectedSection, setSelectedSection] = useState('');
+  const [sortOrder, setSortOrder] = useState('section_asc');
   const [selectedModalProject, setSelectedModalProject] = useState(null);
 
   // UI status
@@ -61,16 +99,14 @@ export const StudentDashboard = () => {
   // Load Initial Data
   const loadInitialData = async () => {
     try {
-      const [projRes, catRes, deptRes] = await Promise.all([
+      const [projRes, catRes] = await Promise.all([
         getMySingleProject(),
-        getCategories(),
-        getDepartments()
+        getCategories()
       ]);
 
       const myProj = projRes.data;
       setProject(myProj);
       setCategories(catRes.data || []);
-      setDepartments(deptRes.data || []);
 
       if (myProj) {
         setFormData({
@@ -91,7 +127,19 @@ export const StudentDashboard = () => {
             member_role: 'Member'
           }))
         });
-        setTitleImageUrl(myProj.title_image_url || '');
+
+        const loadedImgs = { ...EMPTY_IMAGES };
+        if (Array.isArray(myProj.project_images) && myProj.project_images.length > 0) {
+          myProj.project_images.forEach((img) => {
+            if (img.slot && Object.prototype.hasOwnProperty.call(loadedImgs, img.slot)) {
+              loadedImgs[img.slot] = img.url || '';
+            }
+          });
+        }
+        if (!loadedImgs.title && myProj.title_image_url) {
+          loadedImgs.title = myProj.title_image_url;
+        }
+        setImageUrls(loadedImgs);
       } else if (catRes.data && catRes.data.length > 0) {
         setFormData(prev => ({ ...prev, category_id: catRes.data[0].id }));
       }
@@ -111,14 +159,14 @@ export const StudentDashboard = () => {
     if (activeTab === 'all-projects') {
       loadShowcase();
     }
-  }, [activeTab, searchQuery, selectedDept]);
+  }, [activeTab, searchQuery, selectedSection, sortOrder]);
 
   const loadShowcase = async () => {
     setLoadingShowcase(true);
     try {
-      const params = {};
+      const params = { sort: sortOrder };
       if (searchQuery.trim()) params.search = searchQuery.trim();
-      if (selectedDept) params.department_id = selectedDept;
+      if (selectedSection) params.section = selectedSection;
       const res = await getShowcaseProjects(params);
       setShowcaseProjects(res.data || []);
     } catch (err) {
@@ -194,18 +242,37 @@ export const StudentDashboard = () => {
       }
     }
 
+    // Validate all 4 required project images (existing URL or new file)
+    const missingSlots = IMAGE_SLOTS.filter((s) => !imageUrls[s.slot] && !imageFiles[s.slot]);
+    if (missingSlots.length > 0) {
+      setError(`Please upload all 4 project images. Missing: ${missingSlots.map((s) => s.label).join(', ')}.`);
+      return;
+    }
+
     setSubmitting(true);
     try {
-      // 1. Upload title image if newly selected
-      let uploadedImageUrl = titleImageUrl;
-      if (titleImageFile) {
-        try {
-          const imgRes = await uploadTitleImage(titleImageFile);
-          uploadedImageUrl = imgRes.data.url;
-        } catch (imgErr) {
-          console.warn("Title image upload failed:", imgErr);
+      // 1. Upload any newly selected gallery images (up to 4 slots)
+      const finalImageUrls = { ...imageUrls };
+      for (const slotDef of IMAGE_SLOTS) {
+        const fileObj = imageFiles[slotDef.slot];
+        if (fileObj) {
+          try {
+            const imgRes = await uploadTitleImage(fileObj);
+            finalImageUrls[slotDef.slot] = imgRes.data.url;
+          } catch (imgErr) {
+            const detail = imgErr.response?.data?.detail || imgErr.message || 'Image upload failed';
+            setError(`Failed to upload ${slotDef.label}: ${detail}`);
+            setSubmitting(false);
+            return;
+          }
         }
       }
+
+      const projectImagesPayload = IMAGE_SLOTS.map((slotDef) => ({
+        slot: slotDef.slot,
+        label: slotDef.label,
+        url: finalImageUrls[slotDef.slot]
+      })).filter((item) => Boolean(item.url));
 
       // Parse custom technologies
       const customTechList = formData.custom_technologies
@@ -223,7 +290,8 @@ export const StudentDashboard = () => {
         project_type: formData.project_type,
         academic_session: formData.academic_session,
         custom_technologies: customTechList,
-        title_image_url: uploadedImageUrl || null,
+        title_image_url: finalImageUrls.title || null,
+        project_images: projectImagesPayload,
         members: formData.members.map(m => ({
           student_name: m.student_name.trim(),
           student_id_number: m.student_id_number.trim().toUpperCase(),
@@ -231,6 +299,9 @@ export const StudentDashboard = () => {
           member_role: 'Member'
         }))
       };
+
+      setImageUrls(finalImageUrls);
+      setImageFiles({ ...EMPTY_IMAGE_FILES });
 
       let currentProjectId;
       if (project) {
@@ -298,7 +369,7 @@ export const StudentDashboard = () => {
             Student Project Workspace
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Student: <span className="font-semibold text-slate-800">{user?.name}</span> ({studentProfile?.student_id || 'Student ID'}) &bull; Department: {studentProfile?.department_name || 'Computing'}
+            Student: <span className="font-semibold text-slate-800">{user?.name}</span> ({studentProfile?.student_id || 'Student ID'}) &bull; BS Computer Science (5th Semester) &bull; Section <span className="font-semibold text-slate-800">{studentProfile?.section || '5A'}</span>
           </p>
         </div>
 
@@ -403,17 +474,12 @@ export const StudentDashboard = () => {
                 </div>
               )}
 
-              {/* Title Image (if present) */}
-              {project.title_image_url && (
-                <div className="border border-slate-200 rounded-lg p-2 bg-slate-50 max-w-md">
-                  <img
-                    src={project.title_image_url}
-                    alt={project.project_title}
-                    className="w-full h-48 object-cover rounded-md border border-slate-200"
-                  />
-                  <span className="text-[11px] text-slate-500 font-medium block mt-1 px-1">Project Title Image</span>
-                </div>
-              )}
+              {/* Project Image Gallery / Carousel (4 Images) */}
+              <ProjectImageGallery
+                images={project.project_images}
+                fallbackTitleUrl={project.title_image_url}
+                projectTitle={project.project_title}
+              />
 
               {/* Project Body */}
               <div className="space-y-5">
@@ -590,18 +656,69 @@ export const StudentDashboard = () => {
                   </div>
                 </div>
 
-                {/* Title Image (Optional) */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Project Title Image (Optional)
-                  </label>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={(e) => setTitleImageFile(e.target.files[0] || null)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-white"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-1">PNG, JPG, or WebP preview image for the project directory.</p>
+                {/* 4 Project Gallery Images */}
+                <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60 space-y-3.5">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
+                      Project Gallery Images (4 Required) *
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Upload 4 visual slides for your project carousel: Title Image, Explanatory Diagram, Interface Preview, and Output &amp; Results.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {IMAGE_SLOTS.map((slotDef, idx) => {
+                      const existingUrl = imageUrls[slotDef.slot];
+                      const selectedFile = imageFiles[slotDef.slot];
+                      const previewSrc = selectedFile
+                        ? URL.createObjectURL(selectedFile)
+                        : existingUrl
+                          ? resolveImageUrl(existingUrl)
+                          : null;
+
+                      return (
+                        <div key={slotDef.slot} className="border border-slate-200 rounded-lg p-3.5 bg-white space-y-2 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <label className="text-xs font-semibold text-slate-800">
+                              {idx + 1}. {slotDef.label} *
+                            </label>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                              selectedFile
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : existingUrl
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}>
+                              {selectedFile ? 'New Selected' : existingUrl ? 'Uploaded' : 'Required'}
+                            </span>
+                          </div>
+
+                          <p className="text-[11px] text-slate-500 leading-snug">{slotDef.hint}</p>
+
+                          {previewSrc && (
+                            <div className="h-28 w-full rounded-md overflow-hidden border border-slate-200 bg-slate-100">
+                              <img
+                                src={previewSrc}
+                                alt={slotDef.label}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                          )}
+
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            onChange={(e) => {
+                              const file = e.target.files[0] || null;
+                              setImageFiles((prev) => ({ ...prev, [slotDef.slot]: file }));
+                            }}
+                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs text-slate-700 focus:outline-none file:mr-2.5 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-[11px] file:font-medium file:bg-white"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Short Description */}
@@ -781,7 +898,7 @@ export const StudentDashboard = () => {
         </div>
       )}
 
-      {/* ==================== TAB 2: ALL UNIVERSITY PROJECTS ==================== */}
+      {/* ==================== TAB 2: BS CS 5TH SEMESTER PROJECT DIRECTORY ==================== */}
       {activeTab === 'all-projects' && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
           <div className="border-b border-slate-100 pb-4">
@@ -789,28 +906,37 @@ export const StudentDashboard = () => {
               Project Directory
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              Browse submitted capstones and semester projects across all academic departments.
+              BS Computer Science (5th Semester) &bull; Semester Project Submissions for Sections 5A, 5B, and 5C.
             </p>
           </div>
 
-          {/* Search & Department Filters */}
-          <div className="flex flex-col sm:flex-row gap-3">
+          {/* Search, Section Filter & Section Sort */}
+          <div className="flex flex-col md:flex-row gap-3">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, student name, roll number, technology..."
+              placeholder="Search by title, student name, roll number, section..."
               className="flex-1 px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
             />
             <select
-              value={selectedDept}
-              onChange={(e) => setSelectedDept(e.target.value)}
+              value={selectedSection}
+              onChange={(e) => setSelectedSection(e.target.value)}
               className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
             >
-              <option value="">All Departments</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>{d.name}</option>
-              ))}
+              <option value="">All Sections (5A, 5B, 5C)</option>
+              <option value="5A">Section 5A</option>
+              <option value="5B">Section 5B</option>
+              <option value="5C">Section 5C</option>
+            </select>
+            <select
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+            >
+              <option value="section_asc">Sort: Section (5A &rarr; 5C)</option>
+              <option value="section_desc">Sort: Section (5C &rarr; 5A)</option>
+              <option value="newest">Sort: Newest First</option>
             </select>
           </div>
 
@@ -823,78 +949,95 @@ export const StudentDashboard = () => {
             </div>
           ) : (
             <div className="space-y-3.5">
-              {showcaseProjects.map((p) => (
-                <div
-                  key={p.id}
-                  className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all shadow-2xs"
-                >
-                  <div className="flex items-start gap-4">
-                    {/* Project Title Image thumbnail if present */}
-                    {p.title_image_url ? (
-                      <img
-                        src={p.title_image_url}
-                        alt={p.project_title}
-                        className="w-16 h-16 object-cover rounded-lg border border-slate-200 flex-shrink-0"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-400 uppercase flex-shrink-0 text-center p-1">
-                        No Image
-                      </div>
-                    )}
+              {showcaseProjects.map((p) => {
+                const thumbUrl = resolveImageUrl(p.title_image_url || p.project_images?.[0]?.url);
+                const imgCount = p.project_images?.length || (thumbUrl ? 1 : 0);
+                const secLabel = p.student_profile?.section || '5A';
 
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                        <span className="font-mono font-medium text-slate-700">{p.submission_code}</span>
-                        <span>&bull;</span>
-                        <span>{p.department?.name || 'Department'}</span>
-                        <span>&bull;</span>
-                        <span className="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 font-medium">
-                          {p.category?.name || 'Category'}
-                        </span>
-                      </div>
-
-                      <h3 className="text-base font-semibold text-slate-900 mt-1">
-                        {p.project_title}
-                      </h3>
-
-                      {/* Student Name & Roll Number displayed prominently */}
-                      <p className="text-xs text-slate-700 mt-1">
-                        Student: <span className="font-semibold text-slate-900">{p.student_owner?.name}</span> &bull; Roll No: <span className="font-mono font-medium text-slate-600">{p.student_profile?.student_id || 'N/A'}</span>
-                      </p>
-
-                      {/* Tech stack */}
-                      {p.technologies && p.technologies.length > 0 && (
-                        <div className="flex flex-wrap gap-1 mt-2">
-                          {p.technologies.slice(0, 5).map((t, idx) => (
-                            <span key={idx} className="border border-slate-200 px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-600 rounded">
-                              {t.name}
-                            </span>
-                          ))}
+                return (
+                  <div
+                    key={p.id}
+                    className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all shadow-2xs"
+                  >
+                    <div className="flex items-start gap-4">
+                      {/* Project Title Image thumbnail if present */}
+                      {thumbUrl ? (
+                        <img
+                          src={thumbUrl}
+                          alt={p.project_title}
+                          className="w-16 h-16 object-cover rounded-lg border border-slate-200 flex-shrink-0"
+                        />
+                      ) : (
+                        <div className="w-16 h-16 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-400 uppercase flex-shrink-0 text-center p-1">
+                          No Image
                         </div>
                       )}
-                    </div>
-                  </div>
 
-                  <button
-                    type="button"
-                    onClick={() => setSelectedModalProject(p)}
-                    className="border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 px-3.5 py-1.5 text-xs font-medium rounded-md shadow-2xs transition-colors flex-shrink-0"
-                  >
-                    View Details
-                  </button>
-                </div>
-              ))}
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                          <span className="font-mono font-medium text-slate-700">{p.submission_code}</span>
+                          <span>&bull;</span>
+                          <span className="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] font-semibold">
+                            Section {secLabel}
+                          </span>
+                          <span className="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 font-medium">
+                            {p.category?.name || 'Category'}
+                          </span>
+                          {imgCount > 0 && (
+                            <span className="text-[11px] text-slate-500 font-medium">
+                              &bull; {imgCount} {imgCount === 1 ? 'Image' : 'Images'}
+                            </span>
+                          )}
+                        </div>
+
+                        <h3 className="text-base font-semibold text-slate-900 mt-1">
+                          {p.project_title}
+                        </h3>
+
+                        {/* Student Name & Roll Number displayed prominently */}
+                        <p className="text-xs text-slate-700 mt-1">
+                          Student: <span className="font-semibold text-slate-900">{p.student_owner?.name}</span> &bull; Roll No: <span className="font-mono font-medium text-slate-600">{p.student_profile?.student_id || 'N/A'}</span>
+                        </p>
+
+                        {/* Tech stack */}
+                        {p.technologies && p.technologies.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-2">
+                            {p.technologies.slice(0, 5).map((t, idx) => (
+                              <span key={idx} className="border border-slate-200 px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-600 rounded">
+                                {t.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setSelectedModalProject(p)}
+                      className="border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 px-3.5 py-1.5 text-xs font-medium rounded-md shadow-2xs transition-colors flex-shrink-0"
+                    >
+                      View Details
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
 
-          {/* Details Modal */}
+          {/* Details Modal with Gallery Carousel */}
           {selectedModalProject && (
             <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-2xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4">
+              <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4">
                 <div className="flex justify-between items-start border-b border-slate-100 pb-3">
                   <div>
-                    <span className="text-xs font-mono font-medium text-slate-500">{selectedModalProject.submission_code}</span>
-                    <h3 className="text-lg font-bold text-slate-900 mt-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-mono font-medium text-slate-500">{selectedModalProject.submission_code}</span>
+                      <span className="bg-slate-900 text-white px-2 py-0.5 rounded text-[10px] font-semibold">
+                        Section {selectedModalProject.student_profile?.section || '5A'}
+                      </span>
+                    </div>
+                    <h3 className="text-lg font-bold text-slate-900 mt-1">
                       {selectedModalProject.project_title}
                     </h3>
                     <p className="text-xs text-slate-600 mt-0.5">
@@ -910,13 +1053,11 @@ export const StudentDashboard = () => {
                   </button>
                 </div>
 
-                {selectedModalProject.title_image_url && (
-                  <img
-                    src={selectedModalProject.title_image_url}
-                    alt={selectedModalProject.project_title}
-                    className="w-full h-48 object-cover rounded-lg border border-slate-200"
-                  />
-                )}
+                <ProjectImageGallery
+                  images={selectedModalProject.project_images}
+                  fallbackTitleUrl={selectedModalProject.title_image_url}
+                  projectTitle={selectedModalProject.project_title}
+                />
 
                 <div>
                   <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">Summary</h4>

@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 export const StudentRegisterPage = () => {
   const [name, setName] = useState('');
   const [studentId, setStudentId] = useState('');
+  const [section, setSection] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -26,7 +27,12 @@ export const StudentRegisterPage = () => {
     }
 
     if (!ROLL_NO_REGEX.test(studentId.trim())) {
-      setError('Roll number must start with year (e.g. 2023-BS-AI-025). Format: YYYY-DEGREE-MAJOR-ROLL');
+      setError('Roll number must start with year (e.g. 2024-BS-CS-025). Format: YYYY-DEGREE-MAJOR-ROLL');
+      return;
+    }
+
+    if (!['5A', '5B', '5C'].includes(section)) {
+      setError('Please select your BS CS 5th semester section (5A, 5B, or 5C).');
       return;
     }
 
@@ -40,6 +46,9 @@ export const StudentRegisterPage = () => {
       await registerStudent({
         name: name.trim(),
         student_id: studentId.trim().toUpperCase(),
+        section: section,
+        semester: 5,
+        degree_program: 'BS Computer Science',
         email: normalizedEmail,
         password: password,
       });
@@ -61,7 +70,7 @@ export const StudentRegisterPage = () => {
             PP
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">Student Registration</h1>
-          <p className="text-xs text-slate-500 mt-1">Create an account to submit and manage your project</p>
+          <p className="text-xs text-slate-500 mt-1">Semester Project Submission for 5A 5B 5C (BS CS)</p>
         </div>
 
         {/* Error Notice */}
@@ -71,7 +80,7 @@ export const StudentRegisterPage = () => {
           </div>
         )}
 
-        {/* Registration Form (Only 4 fields: Name, Roll Number, Email, Password) */}
+        {/* Registration Form */}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1.5">
@@ -87,20 +96,39 @@ export const StudentRegisterPage = () => {
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">
-              Student Roll Number
-            </label>
-            <input
-              type="text"
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              placeholder="e.g. 2023-BS-AI-025"
-              required
-              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors font-mono"
-            />
-            <p className="text-[11px] text-slate-500 mt-1">Format: YYYY-DEGREE-MAJOR-ROLL (must start with year)</p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Student Roll Number
+              </label>
+              <input
+                type="text"
+                value={studentId}
+                onChange={(e) => setStudentId(e.target.value)}
+                placeholder="2024-BS-CS-025"
+                required
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                Class Section (5th Sem) *
+              </label>
+              <select
+                value={section}
+                onChange={(e) => setSection(e.target.value)}
+                required
+                className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+              >
+                <option value="">Select Section</option>
+                <option value="5A">Section 5A</option>
+                <option value="5B">Section 5B</option>
+                <option value="5C">Section 5C</option>
+              </select>
+            </div>
           </div>
+          <p className="text-[11px] text-slate-500 -mt-2">Roll No Format: YYYY-DEGREE-MAJOR-ROLL (BS CS 5th Semester)</p>
 
           <div>
             <label className="block text-xs font-medium text-slate-700 mb-1.5">
