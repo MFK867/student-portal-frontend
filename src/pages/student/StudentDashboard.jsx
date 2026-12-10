@@ -4,6 +4,7 @@ import {
   createStudentProject,
   updateStudentProject,
   uploadSrsDocument,
+  uploadProjectVideo,
   uploadSourceCode,
   uploadTitleImage,
   getShowcaseProjects,
@@ -34,6 +35,11 @@ const IMAGE_SLOTS = [
     slot: 'results',
     label: 'Output & Results',
     hint: 'Working output screen, evaluation metrics, or execution demo.'
+  },
+  {
+    slot: 'workflow',
+    label: 'Workflow & Testing',
+    hint: 'Additional screenshot showing core functionality, backend flow, or test output.'
   }
 ];
 
@@ -41,15 +47,25 @@ const EMPTY_IMAGES = {
   title: '',
   explanatory: '',
   interface: '',
-  results: ''
+  results: '',
+  workflow: ''
 };
 
 const EMPTY_IMAGE_FILES = {
   title: null,
   explanatory: null,
   interface: null,
-  results: null
+  results: null,
+  workflow: null
 };
+
+const createEmptyFundings = () =>
+  Array.from({ length: 5 }, () => ({
+    organization_name: '',
+    application_url: '',
+    screenshot_url: '',
+    screenshotFile: null
+  }));
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
@@ -75,10 +91,14 @@ export const StudentDashboard = () => {
     members: []
   });
 
-  const [srsFile, setSrsFile] = useState(null);
+  const [documentFile, setDocumentFile] = useState(null);
+  const [videoFile, setVideoFile] = useState(null);
+  const [videoDuration, setVideoDuration] = useState(null);
+  const [videoCheckError, setVideoCheckError] = useState('');
   const [codeFile, setCodeFile] = useState(null);
   const [imageFiles, setImageFiles] = useState({ ...EMPTY_IMAGE_FILES });
   const [imageUrls, setImageUrls] = useState({ ...EMPTY_IMAGES });
+  const [fundings, setFundings] = useState(createEmptyFundings);
 
   // Auxiliary data
   const [categories, setCategories] = useState([]);
@@ -88,8 +108,6 @@ export const StudentDashboard = () => {
   const [loadingShowcase, setLoadingShowcase] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSection, setSelectedSection] = useState('');
-  const [sortOrder, setSortOrder] = useState('section_asc');
-  const [selectedModalProject, setSelectedModalProject] = useState(null);
 
   // UI status
   const [error, setError] = useState('');
@@ -140,6 +158,19 @@ export const StudentDashboard = () => {
           loadedImgs.title = myProj.title_image_url;
         }
         setImageUrls(loadedImgs);
+
+        const loadedFundings = createEmptyFundings();
+        if (Array.isArray(myProj.project_fundings)) {
+          myProj.project_fundings.slice(0, 5).forEach((f, idx) => {
+            loadedFundings[idx] = {
+              organization_name: f.organization_name || '',
+              application_url: f.application_url || '',
+              screenshot_url: f.screenshot_url || '',
+              screenshotFile: null
+            };
+          });
+        }
+        setFundings(loadedFundings);
       } else if (catRes.data && catRes.data.length > 0) {
         setFormData(prev => ({ ...prev, category_id: catRes.data[0].id }));
       }
@@ -159,12 +190,12 @@ export const StudentDashboard = () => {
     if (activeTab === 'all-projects') {
       loadShowcase();
     }
-  }, [activeTab, searchQuery, selectedSection, sortOrder]);
+  }, [activeTab, searchQuery, selectedSection]);
 
   const loadShowcase = async () => {
     setLoadingShowcase(true);
     try {
-      const params = { sort: sortOrder };
+      const params = { sort: 'section_asc' };
       if (searchQuery.trim()) params.search = searchQuery.trim();
       if (selectedSection) params.section = selectedSection;
       const res = await getShowcaseProjects(params);
@@ -202,6 +233,52 @@ export const StudentDashboard = () => {
     const updated = [...formData.members];
     updated[index][field] = value;
     setFormData(prev => ({ ...prev, members: updated }));
+  };
+
+  const handleFundingChange = (index, field, value) => {
+    setFundings((prev) => prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+  };
+
+  const handleVideoSelect = (e) => {
+    const file = e.target.files[0] || null;
+    setVideoCheckError('');
+    setVideoDuration(null);
+
+    if (!file) {
+      setVideoFile(null);
+      return;
+    }
+
+    const objectUrl = URL.createObjectURL(file);
+    const videoEl = document.createElement('video');
+    videoEl.preload = 'metadata';
+
+    videoEl.onloadedmetadata = () => {
+      URL.revokeObjectURL(objectUrl);
+      const dur = videoEl.duration;
+      if (Number.isNaN(dur) || dur < 90) {
+        setVideoFile(null);
+        setVideoDuration(null);
+        setVideoCheckError(
+          `Project video must be at least 1.5 minutes (90 seconds) long. Selected video is ${Math.round(dur || 0)} seconds.`
+        );
+        e.target.value = '';
+      } else {
+        setVideoFile(file);
+        setVideoDuration(Math.round(dur));
+        setVideoCheckError('');
+      }
+    };
+
+    videoEl.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      setVideoFile(null);
+      setVideoDuration(null);
+      setVideoCheckError('Unable to read video duration. Please upload a standard MP4 or WebM video file.');
+      e.target.value = '';
+    };
+
+    videoEl.src = objectUrl;
   };
 
   // Form Submission (Create or Edit)
@@ -242,16 +319,44 @@ export const StudentDashboard = () => {
       }
     }
 
-    // Validate all 4 required project images (existing URL or new file)
+    // Validate all 5 required project images (existing URL or new file)
     const missingSlots = IMAGE_SLOTS.filter((s) => !imageUrls[s.slot] && !imageFiles[s.slot]);
     if (missingSlots.length > 0) {
-      setError(`Please upload all 4 project images. Missing: ${missingSlots.map((s) => s.label).join(', ')}.`);
+      setError(`Please upload all 5 project images. Missing: ${missingSlots.map((s) => s.label).join(', ')}.`);
       return;
+    }
+
+    // Validate minimum 1.5 minute video requirement
+    if (videoCheckError) {
+      setError(videoCheckError);
+      return;
+    }
+    if (!project?.video_file && !videoFile) {
+      setError('Please upload a project demonstration video (minimum 1.5 minutes / 90 seconds).');
+      return;
+    }
+
+    // Validate all 5 funding applications (name, URL, screenshot)
+    for (let i = 0; i < 5; i++) {
+      const f = fundings[i];
+      if (!f.organization_name.trim()) {
+        setError(`Funding Application #${i + 1}: Please enter the organization or grant name.`);
+        return;
+      }
+      const rawUrl = f.application_url.trim();
+      if (!/^https?:\/\/.+/i.test(rawUrl)) {
+        setError(`Funding Application #${i + 1}: Please enter a valid link starting with http:// or https://.`);
+        return;
+      }
+      if (!f.screenshot_url && !f.screenshotFile) {
+        setError(`Funding Application #${i + 1}: Please attach a proof screenshot.`);
+        return;
+      }
     }
 
     setSubmitting(true);
     try {
-      // 1. Upload any newly selected gallery images (up to 4 slots)
+      // 1. Upload any newly selected gallery images (up to 5 slots)
       const finalImageUrls = { ...imageUrls };
       for (const slotDef of IMAGE_SLOTS) {
         const fileObj = imageFiles[slotDef.slot];
@@ -266,6 +371,29 @@ export const StudentDashboard = () => {
             return;
           }
         }
+      }
+
+      // 1b. Upload any newly selected funding screenshots (5 entries)
+      const finalFundings = [];
+      for (let i = 0; i < 5; i++) {
+        const item = fundings[i];
+        let shotUrl = item.screenshot_url;
+        if (item.screenshotFile) {
+          try {
+            const shotRes = await uploadTitleImage(item.screenshotFile);
+            shotUrl = shotRes.data.url;
+          } catch (shotErr) {
+            const detail = shotErr.response?.data?.detail || shotErr.message || 'Screenshot upload failed';
+            setError(`Failed to upload Funding #${i + 1} screenshot: ${detail}`);
+            setSubmitting(false);
+            return;
+          }
+        }
+        finalFundings.push({
+          organization_name: item.organization_name.trim(),
+          application_url: item.application_url.trim(),
+          screenshot_url: shotUrl
+        });
       }
 
       const projectImagesPayload = IMAGE_SLOTS.map((slotDef) => ({
@@ -292,6 +420,7 @@ export const StudentDashboard = () => {
         custom_technologies: customTechList,
         title_image_url: finalImageUrls.title || null,
         project_images: projectImagesPayload,
+        project_fundings: finalFundings,
         members: formData.members.map(m => ({
           student_name: m.student_name.trim(),
           student_id_number: m.student_id_number.trim().toUpperCase(),
@@ -302,6 +431,7 @@ export const StudentDashboard = () => {
 
       setImageUrls(finalImageUrls);
       setImageFiles({ ...EMPTY_IMAGE_FILES });
+      setFundings(finalFundings.map((f) => ({ ...f, screenshotFile: null })));
 
       let currentProjectId;
       if (project) {
@@ -319,19 +449,32 @@ export const StudentDashboard = () => {
         setSuccess('Project created and registered successfully.');
       }
 
-      // 2. Upload SRS if selected
-      if (srsFile && currentProjectId) {
+      // 2. Upload Project Document if selected
+      if (documentFile && currentProjectId) {
         try {
-          await uploadSrsDocument(currentProjectId, srsFile);
-          setSrsFile(null);
-        } catch (srsErr) {
-          console.error("SRS Upload failed:", srsErr);
-          const detail = srsErr.response?.data?.detail || srsErr.message || 'SRS upload failed';
-          setError(prev => (prev ? prev + ' ' : '') + `Note: SRS file upload failed (${detail}).`);
+          await uploadSrsDocument(currentProjectId, documentFile);
+          setDocumentFile(null);
+        } catch (docErr) {
+          console.error("Project Document Upload failed:", docErr);
+          const detail = docErr.response?.data?.detail || docErr.message || 'Project document upload failed';
+          setError(prev => (prev ? prev + ' ' : '') + `Note: Project document upload failed (${detail}).`);
         }
       }
 
-      // 3. Upload Code ZIP if selected
+      // 3. Upload Project Video if selected
+      if (videoFile && currentProjectId) {
+        try {
+          await uploadProjectVideo(currentProjectId, videoFile);
+          setVideoFile(null);
+          setVideoDuration(null);
+        } catch (vidErr) {
+          console.error("Video Upload failed:", vidErr);
+          const detail = vidErr.response?.data?.detail || vidErr.message || 'Project video upload failed';
+          setError(prev => (prev ? prev + ' ' : '') + `Note: Project video upload failed (${detail}).`);
+        }
+      }
+
+      // 4. Upload Code ZIP if selected
       if (codeFile && currentProjectId) {
         try {
           await uploadSourceCode(currentProjectId, codeFile);
@@ -544,20 +687,72 @@ export const StudentDashboard = () => {
                   </div>
                 </div>
 
-                {/* Documents & Files */}
+                {/* Funding Applications Summary */}
+                {project.project_fundings && project.project_fundings.length > 0 && (
+                  <div className="border-t border-slate-100 pt-5">
+                    <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">
+                      Funding Applications ({project.project_fundings.length})
+                    </h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {project.project_fundings.map((f, idx) => (
+                        <div key={f.id || idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50/70 space-y-2 text-xs">
+                          <div className="font-semibold text-slate-900">
+                            {idx + 1}. {f.organization_name}
+                          </div>
+                          <a
+                            href={f.application_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-[11px] text-blue-700 hover:underline truncate font-mono"
+                          >
+                            {f.application_url}
+                          </a>
+                          {f.screenshot_url && (
+                            <a
+                              href={resolveImageUrl(f.screenshot_url)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="block h-24 rounded-md overflow-hidden border border-slate-200 bg-white"
+                            >
+                              <img
+                                src={resolveImageUrl(f.screenshot_url)}
+                                alt={`${f.organization_name} proof`}
+                                className="w-full h-full object-contain"
+                              />
+                            </a>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Documents, Video & Code Files */}
                 <div className="border-t border-slate-100 pt-5">
                   <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">Attached Files</h3>
                   <div className="flex flex-wrap gap-3">
                     {project.srs_document_file ? (
                       <button
                         type="button"
-                        onClick={() => downloadProjectFile(project.srs_document_file.id, `${project.submission_code}_SRS.pdf`)}
+                        onClick={() => downloadProjectFile(project.srs_document_file.id, `${project.submission_code}_Document.pdf`)}
                         className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
                       >
-                        Download SRS Document
+                        Download Project Document
                       </button>
                     ) : (
-                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No SRS Document attached</span>
+                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Document attached</span>
+                    )}
+
+                    {project.video_file ? (
+                      <button
+                        type="button"
+                        onClick={() => downloadProjectFile(project.video_file.id, project.video_file.original_filename || `${project.submission_code}_Video.mp4`)}
+                        className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
+                      >
+                        Download Project Video
+                      </button>
+                    ) : (
+                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Video attached</span>
                     )}
 
                     {project.code_archive_file ? (
@@ -656,14 +851,14 @@ export const StudentDashboard = () => {
                   </div>
                 </div>
 
-                {/* 4 Project Gallery Images */}
+                {/* 5 Project Gallery Images */}
                 <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60 space-y-3.5">
                   <div>
                     <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
-                      Project Gallery Images (4 Required) *
+                      Project Gallery Images (5 Required) *
                     </h3>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Upload 4 visual slides for your project carousel: Title Image, Explanatory Diagram, Interface Preview, and Output &amp; Results.
+                      Upload 5 visual slides for your project carousel: Title Image, Explanatory Diagram, Interface Preview, Output &amp; Results, and Workflow &amp; Testing.
                     </p>
                   </div>
 
@@ -855,18 +1050,140 @@ export const StudentDashboard = () => {
                   ))}
                 </div>
 
-                {/* File Uploads (SRS Document & Code ZIP) */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border border-slate-200 rounded-xl p-5 bg-slate-50/60">
+                {/* Funding Applications (5 Required) */}
+                <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60 space-y-3.5">
+                  <div>
+                    <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
+                      Funding Applications (5 Required) *
+                    </h3>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      List 5 funding programs, grants, or competitions where you applied for this project along with their application link and proof screenshot.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {fundings.map((f, index) => {
+                      const previewSrc = f.screenshotFile
+                        ? URL.createObjectURL(f.screenshotFile)
+                        : f.screenshot_url
+                          ? resolveImageUrl(f.screenshot_url)
+                          : null;
+
+                      return (
+                        <div key={index} className="border border-slate-200 rounded-lg p-3.5 bg-white space-y-2.5 shadow-2xs">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-semibold text-slate-800">
+                              Funding Application #{index + 1} *
+                            </span>
+                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                              f.screenshotFile
+                                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                : f.screenshot_url
+                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                  : 'bg-amber-50 text-amber-700 border-amber-200'
+                            }`}>
+                              {f.screenshotFile ? 'New Screenshot Selected' : f.screenshot_url ? 'Screenshot Uploaded' : 'Screenshot Required'}
+                            </span>
+                          </div>
+
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                Funding / Grant Name *
+                              </label>
+                              <input
+                                type="text"
+                                value={f.organization_name}
+                                onChange={(e) => handleFundingChange(index, 'organization_name', e.target.value)}
+                                placeholder="e.g. Ignite National Tech Fund"
+                                required
+                                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                Application Link (URL) *
+                              </label>
+                              <input
+                                type="url"
+                                value={f.application_url}
+                                onChange={(e) => handleFundingChange(index, 'application_url', e.target.value)}
+                                placeholder="https://..."
+                                required
+                                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
+                              />
+                            </div>
+
+                            <div>
+                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                                Application Proof Screenshot *
+                              </label>
+                              <input
+                                type="file"
+                                accept="image/png,image/jpeg,image/webp,image/gif"
+                                onChange={(e) => {
+                                  const file = e.target.files[0] || null;
+                                  handleFundingChange(index, 'screenshotFile', file);
+                                }}
+                                className="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded-md text-[11px] text-slate-700 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border file:border-slate-300 file:text-[11px] file:bg-white"
+                              />
+                              {previewSrc && (
+                                <div className="mt-2 h-16 w-full rounded border border-slate-200 bg-slate-50 overflow-hidden">
+                                  <img
+                                    src={previewSrc}
+                                    alt={`Funding #${index + 1} preview`}
+                                    className="w-full h-full object-contain"
+                                  />
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* File Uploads (Project Document, Project Video >= 1.5 min, & Code ZIP) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border border-slate-200 rounded-xl p-5 bg-slate-50/60">
                   <div>
                     <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      SRS Document (.pdf, .docx, max 100MB) {project ? '(Optional to replace)' : ''}
+                      Project Document (.pdf, .docx, max 100MB) {project ? '(Optional to replace)' : ''}
                     </label>
                     <input
                       type="file"
-                      accept=".pdf,.docx"
-                      onChange={(e) => setSrsFile(e.target.files[0] || null)}
+                      accept=".pdf,.docx,.doc"
+                      onChange={(e) => setDocumentFile(e.target.files[0] || null)}
                       className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-slate-50"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
+                      Project Video * (Min 1.5 min / 90s, .mp4/.webm/.mov) {project?.video_file ? '(Optional to replace)' : ''}
+                    </label>
+                    <input
+                      type="file"
+                      accept="video/mp4,video/webm,video/quicktime,video/*"
+                      onChange={handleVideoSelect}
+                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-slate-50"
+                    />
+                    {videoDuration !== null && (
+                      <p className="text-[11px] text-emerald-700 font-medium mt-1">
+                        Verified duration: {Math.floor(videoDuration / 60)}m {videoDuration % 60}s (meets 1.5 min minimum)
+                      </p>
+                    )}
+                    {videoCheckError && (
+                      <p className="text-[11px] text-rose-600 font-medium mt-1">
+                        {videoCheckError}
+                      </p>
+                    )}
+                    {!videoFile && project?.video_file && (
+                      <p className="text-[11px] text-slate-500 mt-1 truncate">
+                        Current: {project.video_file.original_filename}
+                      </p>
+                    )}
                   </div>
 
                   <div>
@@ -931,7 +1248,7 @@ export const StudentDashboard = () => {
             </select>
           </div>
 
-          {/* Projects List */}
+          {/* Projects List (Title, Student Name, 5-Image Carousel, Abstract only) */}
           {loadingShowcase ? (
             <div className="py-12 text-center text-sm text-slate-500">Loading project directory...</div>
           ) : showcaseProjects.length === 0 ? (
@@ -939,145 +1256,33 @@ export const StudentDashboard = () => {
               No projects found in the directory.
             </div>
           ) : (
-            <div className="space-y-3.5">
-              {showcaseProjects.map((p) => {
-                const thumbUrl = resolveImageUrl(p.title_image_url || p.project_images?.[0]?.url);
-                const imgCount = p.project_images?.length || (thumbUrl ? 1 : 0);
-                const secLabel = p.student_profile?.section || '5A';
-
-                return (
-                  <div
-                    key={p.id}
-                    className="bg-white border border-slate-200 hover:border-slate-300 rounded-xl p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all shadow-2xs"
-                  >
-                    <div className="flex items-start gap-4">
-                      {/* Project Title Image thumbnail if present */}
-                      {thumbUrl ? (
-                        <img
-                          src={thumbUrl}
-                          alt={p.project_title}
-                          className="w-16 h-16 object-cover rounded-lg border border-slate-200 flex-shrink-0"
-                        />
-                      ) : (
-                        <div className="w-16 h-16 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-400 uppercase flex-shrink-0 text-center p-1">
-                          No Image
-                        </div>
-                      )}
-
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                          <span className="font-mono font-medium text-slate-700">{p.submission_code}</span>
-                          <span>&bull;</span>
-                          <span className="bg-slate-900 text-white px-2 py-0.5 rounded text-[11px] font-semibold">
-                            Section {secLabel}
-                          </span>
-                          <span className="bg-slate-100 px-2 py-0.5 rounded text-[11px] text-slate-700 font-medium">
-                            {p.category?.name || 'Category'}
-                          </span>
-                          {imgCount > 0 && (
-                            <span className="text-[11px] text-slate-500 font-medium">
-                              &bull; {imgCount} {imgCount === 1 ? 'Image' : 'Images'}
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="text-base font-semibold text-slate-900 mt-1">
-                          {p.project_title}
-                        </h3>
-
-                        {/* Student Name & Roll Number displayed prominently */}
-                        <p className="text-xs text-slate-700 mt-1">
-                          Student: <span className="font-semibold text-slate-900">{p.student_owner?.name}</span> &bull; Roll No: <span className="font-mono font-medium text-slate-600">{p.student_profile?.student_id || 'N/A'}</span>
-                        </p>
-
-                        {/* Tech stack */}
-                        {p.technologies && p.technologies.length > 0 && (
-                          <div className="flex flex-wrap gap-1 mt-2">
-                            {p.technologies.slice(0, 5).map((t, idx) => (
-                              <span key={idx} className="border border-slate-200 px-2 py-0.5 text-[11px] font-medium bg-slate-50 text-slate-600 rounded">
-                                {t.name}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedModalProject(p)}
-                      className="border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-800 px-3.5 py-1.5 text-xs font-medium rounded-md shadow-2xs transition-colors flex-shrink-0"
-                    >
-                      View Details
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Details Modal with Gallery Carousel */}
-          {selectedModalProject && (
-            <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
-              <div className="bg-white border border-slate-200 rounded-xl shadow-xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-4">
-                <div className="flex justify-between items-start border-b border-slate-100 pb-3">
+            <div className="space-y-6">
+              {showcaseProjects.map((p) => (
+                <div
+                  key={p.id}
+                  className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-2xs space-y-4"
+                >
                   <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs font-mono font-medium text-slate-500">{selectedModalProject.submission_code}</span>
-                      <span className="bg-slate-900 text-white px-2 py-0.5 rounded text-[10px] font-semibold">
-                        Section {selectedModalProject.student_profile?.section || '5A'}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-bold text-slate-900 mt-1">
-                      {selectedModalProject.project_title}
+                    <h3 className="text-lg font-bold text-slate-900">
+                      {p.project_title}
                     </h3>
-                    <p className="text-xs text-slate-600 mt-0.5">
-                      Student: <span className="font-semibold text-slate-900">{selectedModalProject.student_owner?.name}</span> &bull; Roll No: <span className="font-mono text-slate-600">{selectedModalProject.student_profile?.student_id || 'N/A'}</span>
+                    <p className="text-xs text-slate-600 mt-1">
+                      Student: <span className="font-semibold text-slate-900">{p.student_owner?.name}</span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setSelectedModalProject(null)}
-                    className="border border-slate-200 hover:border-slate-300 px-2.5 py-1 text-xs font-medium rounded-md text-slate-600 hover:text-slate-900 transition-colors"
-                  >
-                    Close
-                  </button>
-                </div>
 
-                <ProjectImageGallery
-                  images={selectedModalProject.project_images}
-                  fallbackTitleUrl={selectedModalProject.title_image_url}
-                  projectTitle={selectedModalProject.project_title}
-                />
+                  <ProjectImageGallery
+                    images={p.project_images}
+                    fallbackTitleUrl={p.title_image_url}
+                    projectTitle={p.project_title}
+                  />
 
-                <div>
-                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">Summary</h4>
-                  <p className="text-sm text-slate-800 mt-1 leading-relaxed">{selectedModalProject.short_description}</p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">Problem Statement</h4>
-                  <p className="text-sm text-slate-800 mt-1 leading-relaxed">{selectedModalProject.problem_statement}</p>
-                </div>
-
-                <div>
-                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">Objectives</h4>
-                  <p className="text-sm text-slate-800 mt-1 whitespace-pre-line leading-relaxed">{selectedModalProject.objectives}</p>
-                </div>
-
-                {selectedModalProject.technologies && selectedModalProject.technologies.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1.5">Technologies</h4>
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedModalProject.technologies.map((t, idx) => (
-                        <span key={idx} className="border border-slate-200 px-2.5 py-0.5 text-xs font-medium bg-slate-50 text-slate-700 rounded-md">
-                          {t.name}
-                        </span>
-                      ))}
-                    </div>
+                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Abstract</h4>
+                    <p className="text-sm text-slate-800 leading-relaxed">{p.short_description}</p>
                   </div>
-                )}
-              </div>
+                </div>
+              ))}
             </div>
           )}
         </div>

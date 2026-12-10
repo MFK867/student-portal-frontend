@@ -93,6 +93,14 @@ export const uploadSrsDocument = (id, file, onUploadProgress) => {
   });
 };
 
+export const uploadProjectVideo = (id, file, onUploadProgress) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return api.post(`/student/projects/${id}/upload-video`, formData, {
+    onUploadProgress
+  });
+};
+
 export const uploadSourceCode = (id, file, onUploadProgress) => {
   const formData = new FormData();
   formData.append('file', file);

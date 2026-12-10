@@ -7,6 +7,7 @@ const DEFAULT_SLOT_LABELS = {
   explanatory: 'Explanatory Diagram',
   interface: 'Interface Preview',
   results: 'Output & Results',
+  workflow: 'Workflow & Testing',
 };
 
 export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, projectTitle = 'Project' }) => {
@@ -105,7 +106,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
 
       {/* Thumbnail Strip */}
       {total > 1 && (
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div className={`grid grid-cols-2 gap-2 ${total >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
           {normalizedImages.map((img, idx) => {
             const isSelected = idx === activeIndex;
             return (

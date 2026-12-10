@@ -5,7 +5,8 @@ import {
   getEvaluationCriteria,
   decideProjectTitle,
   evaluateProject,
-  downloadProjectFile
+  downloadProjectFile,
+  resolveImageUrl
 } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
@@ -49,6 +50,7 @@ export const TeacherDashboard = () => {
   // UI Feedback
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [previewFundingShot, setPreviewFundingShot] = useState(null);
 
   // 1. Fetch criteria and submissions
   const loadSubmissions = async (autoSelectId = null) => {
@@ -446,7 +448,7 @@ export const TeacherDashboard = () => {
                   </div>
                 </div>
 
-                {/* Project Gallery Carousel (4 Images) */}
+                {/* Project Gallery Carousel (5 Images) */}
                 <ProjectImageGallery
                   images={selectedSubmission.project_images}
                   fallbackTitleUrl={selectedSubmission.title_image_url}
@@ -494,18 +496,80 @@ export const TeacherDashboard = () => {
                   </div>
                 </div>
 
+                {/* Funding Applications (Names, Links & Proof Screenshots) */}
+                <div className="border-t border-slate-100 pt-4">
+                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2.5">
+                    Funding Applications ({selectedSubmission.project_fundings?.length || 0})
+                  </h4>
+                  {selectedSubmission.project_fundings && selectedSubmission.project_fundings.length > 0 ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      {selectedSubmission.project_fundings.map((f, idx) => (
+                        <div key={f.id || idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50/70 space-y-2 text-xs">
+                          <div className="font-semibold text-slate-900">
+                            {idx + 1}. {f.organization_name}
+                          </div>
+                          <a
+                            href={f.application_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="block text-[11px] text-blue-700 hover:underline truncate font-mono"
+                          >
+                            {f.application_url}
+                          </a>
+                          {f.screenshot_url && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setPreviewFundingShot({
+                                  title: f.organization_name,
+                                  url: resolveImageUrl(f.screenshot_url),
+                                  link: f.application_url
+                                })
+                              }
+                              className="w-full h-24 rounded-md overflow-hidden border border-slate-200 bg-white hover:border-slate-400 transition-colors"
+                              title="Click to inspect proof screenshot"
+                            >
+                              <img
+                                src={resolveImageUrl(f.screenshot_url)}
+                                alt={`${f.organization_name} proof screenshot`}
+                                className="w-full h-full object-contain"
+                              />
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <span className="inline-block text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">
+                      No funding applications submitted
+                    </span>
+                  )}
+                </div>
+
                 {/* Submitted Files Download Buttons */}
                 <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-2.5">
                   {selectedSubmission.srs_document_file ? (
                     <button
                       type="button"
-                      onClick={() => downloadProjectFile(selectedSubmission.srs_document_file.id, `${selectedSubmission.submission_code}_SRS.pdf`)}
+                      onClick={() => downloadProjectFile(selectedSubmission.srs_document_file.id, selectedSubmission.srs_document_file.original_filename || `${selectedSubmission.submission_code}_Document.pdf`)}
                       className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
                     >
-                      Download SRS Document
+                      Download Project Document
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No SRS Document</span>
+                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Document</span>
+                  )}
+
+                  {selectedSubmission.video_file ? (
+                    <button
+                      type="button"
+                      onClick={() => downloadProjectFile(selectedSubmission.video_file.id, selectedSubmission.video_file.original_filename || `${selectedSubmission.submission_code}_Video.mp4`)}
+                      className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
+                    >
+                      Download Project Video
+                    </button>
+                  ) : (
+                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Video</span>
                   )}
 
                   {selectedSubmission.code_archive_file ? (
@@ -651,6 +715,47 @@ export const TeacherDashboard = () => {
           )}
         </div>
       </div>
+
+      {/* Funding Proof Screenshot Lightbox Modal */}
+      {previewFundingShot && (
+        <div
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewFundingShot(null)}
+        >
+          <div
+            className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-4xl w-full overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h4 className="text-sm font-bold text-slate-900 truncate">{previewFundingShot.title}</h4>
+                <a
+                  href={previewFundingShot.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-xs text-blue-700 hover:underline font-mono truncate block"
+                >
+                  {previewFundingShot.link}
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewFundingShot(null)}
+                className="border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1 rounded-md text-xs font-medium flex-shrink-0"
+              >
+                Close
+              </button>
+            </div>
+            <div className="bg-slate-900 flex items-center justify-center h-[68vh]">
+              <img
+                src={previewFundingShot.url}
+                alt={previewFundingShot.title}
+                className="max-w-full max-h-full object-contain"
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
