@@ -4,17 +4,15 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
   ChevronDown,
-  Compass,
   Layers,
   LayoutDashboard,
   LogOut,
   Search,
   Sparkles,
   User,
-  Video,
   X,
 } from 'lucide-react';
-import { getCategories, getShowcaseProjects } from '../../services/api';
+import { getCategories, getShowcaseProjects, resolveImageUrl } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
@@ -326,109 +324,158 @@ export default function HomeDirectoryPage() {
               </motion.div>
             </div>
 
-            {/* Hero Right Floating Interactive Interface Previews */}
-            <div className="lg:col-span-6 relative">
+            {/* Hero Right: Modern Layered Code-to-Showcase Architectural Visual (Zero Window/Info Boxes) */}
+            <div className="lg:col-span-6 relative flex items-center justify-center">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9, y: 30 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9, y: 28 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{
                   type: 'spring',
                   stiffness: 85,
-                  damping: 16,
-                  delay: 0.22,
+                  damping: 17,
+                  delay: 0.18,
                 }}
                 style={
                   shouldReduceMotion
                     ? undefined
                     : {
-                        transform: `translate3d(${mousePos.offsetX * 0.45}px, ${
-                          mousePos.offsetY * 0.45
-                        }px, 0)`,
-                        transition: 'transform 180ms ease-out',
+                        transform: `perspective(1000px) rotateY(${
+                          mousePos.offsetX * 0.35
+                        }deg) rotateX(${-mousePos.offsetY * 0.35}deg)`,
+                        transition: 'transform 160ms ease-out',
                       }
                 }
-                className="relative mx-auto max-w-lg lg:max-w-none"
+                className="relative w-full max-w-lg py-6"
               >
-                {/* Slow Orbiting Geometric Frame */}
+                {/* Concentric Rotating Orbital Rings */}
                 <motion.div
                   animate={shouldReduceMotion ? undefined : { rotate: 360 }}
-                  transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
-                  className="pointer-events-none absolute -top-7 right-6 h-24 w-24 rounded-2xl border border-[#1D63FF]/35 bg-[#1D63FF]/10"
+                  transition={{ duration: 42, repeat: Infinity, ease: 'linear' }}
+                  className="pointer-events-none absolute inset-4 rounded-full border border-[#1D63FF]/25"
+                />
+                <motion.div
+                  animate={shouldReduceMotion ? undefined : { rotate: -360 }}
+                  transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
+                  className="pointer-events-none absolute inset-12 rounded-full border border-dashed border-[#38BDF8]/20"
                 />
 
-                {/* Levitating Showcase Frame */}
+                {/* Back Elevation Translucent Plane */}
+                <div className="pointer-events-none absolute -inset-x-2 top-10 bottom-10 -rotate-3 rounded-3xl border border-white/10 bg-[#1D63FF]/5 backdrop-blur-sm" />
+
+                {/* Floating Foreground Glass Canvas */}
                 <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, -8, 0] }}
+                  animate={shouldReduceMotion ? undefined : { y: [0, -10, 0] }}
                   transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative rounded-2xl border border-white/15 bg-[#0E1D3D]/85 p-3 shadow-2xl shadow-[#1D63FF]/15 backdrop-blur-md"
+                  className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0A162F]/80 p-6 sm:p-8 shadow-2xl shadow-[#1D63FF]/20 backdrop-blur-xl"
                 >
-                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5 px-1">
-                    <div className="flex items-center gap-1.5">
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#1D63FF] animate-pulse" />
-                    </div>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      BS-CS &bull; Web Technologies Showcase
-                    </span>
-                  </div>
+                  {/* Animated Top Accent Line */}
+                  <motion.div
+                    initial={shouldReduceMotion ? false : { scaleX: 0 }}
+                    animate={{ scaleX: 1 }}
+                    transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="origin-left h-0.5 w-full bg-gradient-to-r from-[#1D63FF] via-[#38BDF8] to-transparent mb-6"
+                  />
 
-                  <div className="mt-3 grid grid-cols-12 gap-3">
-                    <div className="col-span-7 rounded-xl border border-white/10 bg-[#081226] p-4 flex flex-col justify-between min-h-[175px]">
-                      <div className="space-y-2">
-                        <span className="inline-flex items-center gap-1 rounded-md bg-[#1D63FF]/20 px-2 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
-                          5 Carousel Images + Video
-                        </span>
-                        <h3 className="text-sm font-bold text-white leading-snug line-clamp-2">
-                          {featuredPreview
-                            ? featuredPreview.project_title
-                            : 'Full-Stack Web Engineering Showcase'}
-                        </h3>
-                        <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
-                          {featuredPreview
-                            ? featuredPreview.short_description
-                            : 'Structured project documentation, five Carousel Images, demo walkthrough videos, and faculty 50-mark evaluation.'}
-                        </p>
+                  {featuredPreview && featuredPreview.title_image_url ? (
+                    <div className="space-y-4">
+                      <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#050B18]">
+                        <img
+                          src={resolveImageUrl(featuredPreview.title_image_url)}
+                          alt={featuredPreview.project_title}
+                          className="h-full w-full object-cover"
+                        />
                       </div>
-                      <div className="mt-3 flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
-                        <span>
-                          {featuredPreview
-                            ? `Section ${featuredPreview.student_profile?.section || '5A'}`
-                            : 'Sections 5A • 5B • 5C'}
-                        </span>
-                        <span className="font-mono text-[#60A5FA]">
-                          {featuredPreview ? 'Live' : 'Open'}
-                        </span>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <h3 className="truncate text-sm font-bold text-white">
+                            {featuredPreview.project_title}
+                          </h3>
+                          <p className="truncate text-xs text-slate-400">
+                            {featuredPreview.student_owner?.name || 'BS-CS Student'} &bull; Section{' '}
+                            {featuredPreview.student_profile?.section || '5A'}
+                          </p>
+                        </div>
+                        <Link
+                          to={`/projects/${featuredPreview.id}`}
+                          className="shrink-0 rounded-xl bg-[#1D63FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1552D9] transition-colors"
+                        >
+                          View &rarr;
+                        </Link>
                       </div>
                     </div>
+                  ) : (
+                    <div className="space-y-5 font-mono text-xs sm:text-[13px] leading-relaxed">
+                      <div className="flex items-center justify-between text-[11px] uppercase tracking-widest text-slate-400">
+                        <span>Web Technologies</span>
+                        <span className="text-[#60A5FA]">BS-CS &bull; Sem 05</span>
+                      </div>
 
-                    <div className="col-span-5 flex flex-col gap-3">
-                      <div className="flex-1 rounded-xl border border-white/10 bg-[#081226]/90 p-3.5 flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <Compass className="h-4 w-4 text-[#38BDF8]" />
-                          <span className="font-mono text-[10px] text-slate-400">SEM 05</span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-white">Interactive Cards</div>
-                          <div className="text-[11px] text-slate-400">5 Carousel Images per entry</div>
-                        </div>
+                      <div className="space-y-2.5 text-slate-200">
+                        {[
+                          { num: '01', text: 'const showcase = createPortal({', color: 'text-[#93C5FD]' },
+                          { num: '02', text: "  sections: ['5A', '5B', '5C'],", color: 'text-[#38BDF8]' },
+                          { num: '03', text: '  carouselImages: 5,', color: 'text-slate-100' },
+                          { num: '04', text: '  videoWalkthrough: true,', color: 'text-slate-100' },
+                          { num: '05', text: '  evaluationRubric: 50', color: 'text-[#60A5FA]' },
+                          { num: '06', text: '});', color: 'text-[#93C5FD]' },
+                        ].map((line, i) => (
+                          <motion.div
+                            key={line.num}
+                            initial={shouldReduceMotion ? false : { opacity: 0, x: -14 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                              duration: 0.4,
+                              delay: 0.35 + i * 0.1,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="flex items-center gap-4"
+                          >
+                            <span className="w-5 text-right text-[11px] text-slate-600 select-none">
+                              {line.num}
+                            </span>
+                            <span className={line.color}>{line.text}</span>
+                          </motion.div>
+                        ))}
                       </div>
-                      <div className="flex-1 rounded-xl border border-[#1D63FF]/35 bg-[#1D63FF]/15 p-3.5 flex flex-col justify-between">
-                        <div className="flex items-center justify-between">
-                          <Video className="h-4 w-4 text-[#93C5FD]" />
-                          <span className="font-mono text-[10px] text-[#BFDBFE]">DEMO</span>
-                        </div>
-                        <div>
-                          <div className="text-xs font-semibold text-white">Video Walkthrough</div>
-                          <div className="text-[11px] text-slate-300">2–3 min runtime check</div>
-                        </div>
+
+                      {/* Animated Wave Bars Visualization */}
+                      <div className="flex items-end gap-1.5 pt-2 h-10">
+                        {[36, 62, 48, 84, 54, 92, 68, 44, 76, 58].map((heightPct, idx) => (
+                          <motion.span
+                            key={idx}
+                            initial={shouldReduceMotion ? false : { scaleY: 0.2, opacity: 0.3 }}
+                            animate={
+                              shouldReduceMotion
+                                ? { scaleY: 1, opacity: 0.8 }
+                                : { scaleY: [0.35, 1, 0.45], opacity: [0.45, 0.95, 0.45] }
+                            }
+                            transition={{
+                              duration: 2.2 + (idx % 3) * 0.45,
+                              repeat: Infinity,
+                              ease: 'easeInOut',
+                              delay: idx * 0.12,
+                            }}
+                            style={{ height: `${heightPct}%` }}
+                            className="flex-1 origin-bottom rounded-full bg-gradient-to-t from-[#1D63FF] to-[#38BDF8]"
+                          />
+                        ))}
                       </div>
                     </div>
-                  </div>
+                  )}
                 </motion.div>
               </motion.div>
             </div>
           </div>
+
+          {/* Animated Horizon Accent Sweep */}
+          {!shouldReduceMotion && (
+            <motion.div
+              initial={{ scaleX: 0, opacity: 0 }}
+              animate={{ scaleX: 1, opacity: 1 }}
+              transition={{ duration: 1.1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              className="origin-center mt-10 h-px w-full bg-gradient-to-r from-transparent via-[#1D63FF]/60 to-transparent"
+            />
+          )}
         </section>
       </div>
 

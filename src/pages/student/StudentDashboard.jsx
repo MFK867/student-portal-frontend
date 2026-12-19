@@ -732,17 +732,45 @@ export const StudentDashboard = () => {
             </div>
           </div>
 
-          {project.review?.teacher_comments && (
-            <div className="rounded-2xl border border-[#1D63FF]/30 bg-[#EFF6FF] p-4 sm:p-5 space-y-1.5">
+          {/* Always-Visible Supervisor Review & Feedback Section */}
+          <div className="rounded-2xl border border-[#1D63FF]/30 bg-[#EFF6FF] p-5 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#1D63FF]/15 pb-3">
               <div className="flex items-center gap-2 text-xs font-bold text-[#081226] uppercase tracking-wider">
                 <MessageSquare className="w-4 h-4 text-[#1D63FF]" />
-                <span>Admin Review Comments</span>
+                <span>Supervisor Review &amp; Feedback</span>
               </div>
-              <p className="text-sm text-slate-800 leading-relaxed whitespace-pre-line">
+              <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                <span className="font-semibold text-slate-600">
+                  Title Decision:{' '}
+                  <span className="text-[#081226] font-bold">
+                    {project.review?.title_status || 'Pending Approval'}
+                  </span>
+                </span>
+                {project.review?.reviewer_name && (
+                  <span className="text-slate-500">
+                    &bull; Reviewer: <strong className="text-[#081226]">{project.review.reviewer_name}</strong>
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {project.review?.teacher_comments ? (
+              <p className="text-sm text-[#081226] leading-relaxed whitespace-pre-line">
                 {project.review.teacher_comments}
               </p>
-            </div>
-          )}
+            ) : (
+              <p className="text-xs text-slate-600 italic">
+                No written comments from your supervisor yet. Review comments will appear here once updated.
+              </p>
+            )}
+
+            {project.review?.title_comments && (
+              <div className="pt-2 border-t border-[#1D63FF]/15 text-xs text-slate-700">
+                <span className="font-semibold text-[#081226]">Title Decision Remarks:</span>{' '}
+                {project.review.title_comments}
+              </div>
+            )}
+          </div>
 
           {project.evaluation && (
             <div className="rounded-2xl border border-[#1D63FF]/30 bg-[#081226] p-5 sm:p-6 space-y-4 text-white">
@@ -765,14 +793,19 @@ export const StudentDashboard = () => {
                   {project.evaluation.scores.map((sc) => (
                     <div
                       key={sc.criteria_id}
-                      className="bg-white/10 border border-white/15 rounded-xl p-3"
+                      className="bg-white/10 border border-white/15 rounded-xl p-3 space-y-1"
                     >
                       <span className="text-[11px] font-medium text-slate-300 block truncate">
                         {sc.criteria_name}
                       </span>
-                      <span className="text-sm font-bold font-mono text-white mt-0.5 block">
+                      <span className="text-sm font-bold font-mono text-white block">
                         {sc.obtained_marks} / {sc.maximum_marks}
                       </span>
+                      {sc.comments && (
+                        <span className="text-[11px] text-slate-300 block leading-snug">
+                          {sc.comments}
+                        </span>
+                      )}
                     </div>
                   ))}
                 </div>

@@ -4,11 +4,9 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
-  Code2,
+  CheckCircle2,
   Eye,
   EyeOff,
-  FolderGit2,
   Lock,
   Mail,
 } from 'lucide-react';
@@ -66,16 +64,15 @@ export const LoginPage = () => {
           </Link>
         </div>
 
-        {/* Center Geometric Showcase Artwork */}
+        {/* Center Showcase Editorial Flow (Zero Box Widgets) */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45 }}
-          className="relative z-10 my-auto space-y-6 max-w-lg"
+          className="relative z-10 my-auto space-y-7 max-w-lg"
         >
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#1D63FF]/40 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]">
-            <Code2 className="h-3.5 w-3.5 text-[#60A5FA]" />
-            <span>BS Computer Science &bull; 5th Semester</span>
+          <div className="inline-flex items-center rounded-full border border-[#1D63FF]/40 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]">
+            BS Computer Science &bull; 5th Semester
           </div>
 
           <h1 className="text-4xl font-extrabold tracking-tight text-white leading-[1.12]">
@@ -86,39 +83,36 @@ export const LoginPage = () => {
           </h1>
 
           <p className="text-sm leading-relaxed text-slate-300">
-            Access your submission workspace to upload five showcase screenshots, project
-            documentation, source archive, walkthrough video, and funding proofs — or open the
-            faculty evaluation desk.
+            Access your submission workspace to upload your working picture, five Carousel Images,
+            project documentation, source ZIP archive, walkthrough video, and funding proofs — or
+            review faculty comments and evaluation marks.
           </p>
 
-          {/* Animated UI Mockup Card */}
-          <div className="relative rounded-2xl border border-white/15 bg-[#0E1D3D]/80 p-5 shadow-2xl backdrop-blur-md">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-1.5">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-500/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-500/70" />
-                <span className="h-2.5 w-2.5 rounded-full bg-[#1D63FF]" />
-              </div>
-              <span className="font-mono text-[11px] text-slate-400">Workspace Access</span>
-            </div>
-            <div className="mt-4 grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-white/10 bg-[#081226] p-3">
-                <FolderGit2 className="h-4 w-4 text-[#60A5FA]" />
-                <div className="mt-2 text-xs font-semibold text-white">Real Projects</div>
-                <div className="text-[11px] text-slate-400">5 Carousel Images</div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-[#081226] p-3">
-                <Code2 className="h-4 w-4 text-[#38BDF8]" />
-                <div className="mt-2 text-xs font-semibold text-white">3 Sections</div>
-                <div className="text-[11px] text-slate-400">5A &bull; 5B &bull; 5C</div>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-[#081226] p-3">
-                <Award className="h-4 w-4 text-[#60A5FA]" />
-                <div className="mt-2 text-xs font-semibold text-white">50 Marks</div>
-                <div className="text-[11px] text-slate-400">Faculty Rubric</div>
-              </div>
-            </div>
-          </div>
+          <motion.div
+            initial={shouldReduceMotion ? false : { scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+            className="origin-left h-px w-full bg-gradient-to-r from-[#1D63FF] via-[#38BDF8]/50 to-transparent"
+          />
+
+          <ul className="space-y-3.5 text-xs text-slate-200">
+            {[
+              'Sections 5A, 5B & 5C Academic Showcase',
+              '5 Carousel Images & 2–3 Minute Video Demonstration',
+              'Supervisor Review Feedback & 50-Mark Faculty Evaluation',
+            ].map((item, idx) => (
+              <motion.li
+                key={item}
+                initial={shouldReduceMotion ? false : { opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.35, delay: 0.25 + idx * 0.08 }}
+                className="flex items-center gap-3"
+              >
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#60A5FA]" />
+                <span>{item}</span>
+              </motion.li>
+            ))}
+          </ul>
         </motion.div>
 
         <div className="relative z-10 text-xs text-slate-400">
