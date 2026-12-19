@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
@@ -21,7 +21,6 @@ import ProjectImageGallery from '../../components/ProjectImageGallery';
 
 export default function ProjectDetailPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { user, isStudent, isTeacher, isAdmin } = useAuth();
   const shouldReduceMotion = useReducedMotion();
 
@@ -73,25 +72,6 @@ export default function ProjectDetailPage() {
             Project Submission Portal
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1">
-            <Link
-              to="/"
-              className="rounded-lg px-3.5 py-2 text-[13px] font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-colors"
-            >
-              Explore Projects
-            </Link>
-            {['5A', '5B', '5C'].map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => navigate(`/?section=${sec}`)}
-                className="rounded-lg px-3 py-2 text-[13px] font-medium text-slate-300 hover:bg-white/10 hover:text-white transition-colors"
-              >
-                Section {sec}
-              </button>
-            ))}
-          </nav>
-
           <div className="flex items-center gap-2.5">
             {user ? (
               <Link
@@ -102,21 +82,12 @@ export default function ProjectDetailPage() {
                 <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
               </Link>
             ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="rounded-lg border border-white/15 px-3.5 py-2 text-[13px] font-medium text-slate-100 hover:bg-white/10 transition-colors"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-                >
-                  <span>Submit Project</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </>
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+              >
+                <span>Sign In</span>
+              </Link>
             )}
           </div>
         </div>
