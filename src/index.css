@@ -8,38 +8,42 @@
   }
 
   body {
-    @apply bg-[#F7F8FA] text-[#0F1115] font-sans antialiased text-xs selection:bg-[#0F1115] selection:text-white;
+    @apply bg-[#EFF3F4] text-[#121212] font-sans antialiased text-xs selection:bg-[#121212] selection:text-white;
+  }
+
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-[#121212];
   }
 
   input, select, textarea {
-    @apply text-xs text-[#0F1115] transition duration-150 ease-out;
+    @apply text-xs text-[#121212] transition duration-150 ease-out;
   }
 }
 
 @layer components {
   .bento-card {
-    @apply bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03),0_8px_24px_-12px_rgba(15,23,42,0.07)];
+    @apply bg-white border border-[#D5DBE0] rounded-2xl shadow-[0_1px_2px_rgba(18,18,18,0.03)];
   }
 
   .bento-card-hover {
-    @apply bento-card transition-all duration-200 hover:border-slate-300/90 hover:shadow-[0_4px_12px_rgba(15,23,42,0.05),0_12px_32px_-12px_rgba(15,23,42,0.1)];
+    @apply bento-card transition-all duration-200 hover:border-[#B6C0C7] hover:shadow-[0_6px_20px_-10px_rgba(18,18,18,0.1)];
   }
 
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-[#0F1115] hover:bg-[#1E222A] disabled:bg-slate-400 text-white font-semibold rounded-xl shadow-sm transition-all duration-150 active:scale-[0.99];
+    @apply inline-flex items-center justify-center gap-2 bg-[#121212] hover:bg-[#2A2B2B] disabled:bg-[#94A3B8] text-white font-semibold rounded-xl transition-all duration-150 active:scale-[0.99];
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 hover:border-slate-300 font-medium rounded-xl shadow-sm transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 bg-white hover:bg-[#EFF3F4]/70 text-[#121212] border border-[#D5DBE0] hover:border-[#B6C0C7] font-medium rounded-xl transition-all duration-150;
+  }
+
+  .status-pill-green {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#D0FADF] text-[#039754] text-[11px] font-semibold;
   }
 }
 
 .studio-grid-bg {
-  background-color: #F7F8FA;
-  background-image:
-    radial-gradient(ellipse 80% 45% at 50% -10%, rgba(15, 23, 42, 0.05), transparent),
-    radial-gradient(#CBD5E1 0.75px, transparent 0.75px);
-  background-size: 100% 100%, 24px 24px;
+  background-color: #EFF3F4;
 }
 
 /* Custom scrollbars */
@@ -56,7 +60,7 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #F1F5F9;
+  background: #EFF3F4;
 }
 ::-webkit-scrollbar-thumb {
   background: #CBD5E1;

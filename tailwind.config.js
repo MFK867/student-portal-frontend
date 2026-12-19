@@ -7,19 +7,18 @@ export default {
   theme: {
     extend: {
       colors: {
-        tuf: {
-          primary: "#0A2540",
-          navy: "#0C1E36",
-          dark: "#0B1320",
-          slate: "#1E293B",
-          subtle: "#F1F5F9",
-          bg: "#F8FAFC",
-          charcoal: "#0F172A",
-          muted: "#64748B",
-          border: "#E2E8F0"
+        board: {
+          bg: "#EFF3F4",
+          surface: "#FFFFFF",
+          border: "#D5DBE0",
+          ink: "#121212",
+          muted: "#536471",
+          mint: "#D0FADF",
+          emerald: "#039754",
         }
       },
       fontFamily: {
+        display: ['"Bricolage Grotesque"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
         sans: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['"JetBrains Mono"', 'monospace'],
       }

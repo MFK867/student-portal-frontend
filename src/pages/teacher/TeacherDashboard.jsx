@@ -388,8 +388,8 @@ export const TeacherDashboard = () => {
                     onClick={() => handleSelectSubmission(sub.id)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-[#0F1115] bg-[#0F1115] text-white shadow-sm'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-900'
+                        ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
+                        : 'border-[#D5DBE0] bg-white hover:border-[#B6C0C7] hover:bg-[#EFF3F4]/40 text-[#121212]'
                     }`}
                   >
                     <div className="flex justify-between items-start gap-2">
@@ -733,8 +733,8 @@ export const TeacherDashboard = () => {
                         onClick={() => setReviewStatus(st.id)}
                         className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
                           active
-                            ? 'bg-[#0F1115] text-white border-[#0F1115] shadow-sm'
-                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                            ? 'bg-[#121212] text-white border-[#121212] shadow-sm'
+                            : 'bg-white text-[#536471] border-[#D5DBE0] hover:bg-[#EFF3F4]/60'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -781,8 +781,8 @@ export const TeacherDashboard = () => {
                       onClick={() => setTitleDecision(dec)}
                       className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
                         titleDecision === dec
-                          ? 'bg-[#0F1115] text-white border-[#0F1115] shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                          ? 'bg-[#121212] text-white border-[#121212] shadow-sm'
+                          : 'bg-white text-[#536471] border-[#D5DBE0] hover:bg-[#EFF3F4]/60'
                       }`}
                     >
                       {dec}

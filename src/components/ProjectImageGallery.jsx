@@ -55,14 +55,14 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
   const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
 
   return (
-    <div className="border border-slate-200/90 rounded-2xl bg-slate-50/70 p-3 sm:p-4 space-y-3">
+    <div className="border border-[#D5DBE0] rounded-2xl bg-[#F8FAFB] p-3 sm:p-4 space-y-3">
       {/* Header Bar */}
       <div className="flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
-          <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
-          <span className="font-semibold text-slate-800">{current.label}</span>
-          <span className="text-slate-400">&bull;</span>
-          <span className="font-mono text-[11px] text-slate-500">
+          <ImageIcon className="w-3.5 h-3.5 text-[#536471]" />
+          <span className="font-semibold text-[#121212]">{current.label}</span>
+          <span className="text-[#CCD4D9]">&bull;</span>
+          <span className="font-mono text-[11px] text-[#536471]">
             {activeIndex + 1} / {total}
           </span>
         </div>
@@ -70,7 +70,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 px-2.5 py-1 rounded-lg transition-colors shadow-2xs"
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#536471] hover:text-[#121212] bg-white border border-[#D5DBE0] hover:border-[#B6C0C7] px-2.5 py-1 rounded-lg transition-colors"
         >
           <Maximize2 className="w-3 h-3" />
           <span>Expand</span>
@@ -78,7 +78,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
       </div>
 
       {/* Main Carousel Viewport */}
-      <div className="relative bg-slate-950/[0.03] border border-slate-200/90 rounded-xl overflow-hidden flex items-center justify-center h-64 sm:h-72 group">
+      <div className="relative bg-white border border-[#D5DBE0] rounded-xl overflow-hidden flex items-center justify-center h-64 sm:h-72 group">
         <img
           src={current.url}
           alt={`${projectTitle} - ${current.label}`}
