@@ -7,6 +7,7 @@ import DashboardLayout from './layouts/DashboardLayout';
 
 // Public Directory Homepage & Auth Pages
 import HomeDirectoryPage from './pages/showcase/HomeDirectoryPage';
+import ProjectDetailPage from './pages/showcase/ProjectDetailPage';
 import LoginPage from './pages/auth/LoginPage';
 import StudentRegisterPage from './pages/auth/StudentRegisterPage';
 
@@ -40,6 +41,7 @@ export const App = () => {
           <Route path="/" element={<HomeDirectoryPage />} />
           <Route path="/showcase" element={<HomeDirectoryPage />} />
           <Route path="/directory" element={<HomeDirectoryPage />} />
+          <Route path="/projects/:id" element={<ProjectDetailPage />} />
 
           {/* Public Auth Routes */}
           <Route path="/login" element={<LoginPage />} />

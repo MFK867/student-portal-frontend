@@ -1,7 +1,23 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Award,
+  CheckCircle2,
+  Code2,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Hash,
+  Lock,
+  Mail,
+  User,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+
+const ROLL_NO_REGEX = /^\d{4}-[A-Za-z]{2,5}-[A-Za-z]{2,5}-\d{2,5}$/;
 
 export const StudentRegisterPage = () => {
   const [name, setName] = useState('');
@@ -10,13 +26,13 @@ export const StudentRegisterPage = () => {
   const [section, setSection] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   const { registerStudent } = useAuth();
   const navigate = useNavigate();
-
-  const ROLL_NO_REGEX = /^\d{4}-[A-Za-z]{2,5}-[A-Za-z]{2,5}-\d{2,5}$/;
+  const shouldReduceMotion = useReducedMotion();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -63,7 +79,8 @@ export const StudentRegisterPage = () => {
       });
       navigate('/student/dashboard');
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Registration failed. Please check your inputs.';
+      const msg =
+        err.response?.data?.detail || 'Registration failed. Please verify your details and try again.';
       setError(msg);
     } finally {
       setLoading(false);
@@ -71,154 +88,264 @@ export const StudentRegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#EFF3F4] flex flex-col">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-[#D5DBE0]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <Link to="/" className="inline-flex items-center gap-2 text-xs font-semibold text-[#536471] hover:text-[#121212] transition-colors">
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to Project Directory</span>
-          </Link>
-          <Link to="/login" className="btn-secondary px-4 py-2 text-xs font-semibold">
-            Sign In
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F8FAFC]">
+      {/* Left Split-Screen Artwork Panel */}
+      <aside className="relative hidden lg:flex lg:col-span-5 flex-col justify-between overflow-hidden bg-gradient-to-br from-[#081226] via-[#071022] to-[#050B18] p-12 text-white">
+        <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-85" />
+        <div className="pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-[#1D63FF]/20 blur-3xl" />
+
+        <div className="relative z-10">
+          <Link to="/" className="flex items-center gap-2.5 group w-fit">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D63FF] text-white shadow-sm group-hover:scale-105 transition-transform">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-base font-bold tracking-tight text-white">Campus.</span>
+              <span className="block text-xs font-medium text-slate-400">Project Portal</span>
+            </div>
           </Link>
         </div>
-      </header>
 
-      {/* Main Card (No Box Logo) */}
-      <div className="flex-1 flex flex-col justify-center items-center px-4 py-12">
-        <div className="w-full max-w-md bento-card p-8 sm:p-9">
-          <div className="border-b border-[#EFF3F4] pb-5 mb-6 text-center space-y-2">
-            <span className="status-pill-green">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#039754]" />
-              <span>BS-CS 5A &bull; 5B &bull; 5C</span>
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="relative z-10 my-auto space-y-6"
+        >
+          <div className="inline-flex items-center gap-2 rounded-full border border-[#1D63FF]/40 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]">
+            <Code2 className="h-3.5 w-3.5 text-[#60A5FA]" />
+            <span>BS-CS 5th Semester &bull; Sections 5A, 5B, 5C</span>
+          </div>
+
+          <h1 className="text-3xl font-extrabold tracking-tight text-white leading-tight xl:text-4xl">
+            Submit Your{' '}
+            <span className="bg-gradient-to-r from-[#60A5FA] to-[#1D63FF] bg-clip-text text-transparent">
+              Web Project
             </span>
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#121212]">
-              Student Sign Up
-            </h1>
-            <p className="text-xs text-[#536471]">Project Submission for BS-CS 5A 5B 5C</p>
+          </h1>
+
+          <p className="text-sm leading-relaxed text-slate-300">
+            Create your verified BS Computer Science student profile to unlock the guided four-step
+            submission workspace.
+          </p>
+
+          <ul className="space-y-3 pt-2 text-xs text-slate-200">
+            {[
+              'Working application snapshot & 5 carousel showcase images',
+              '2–3 minute video demonstration walkthrough',
+              'Project documentation (.pdf/.docx) & source code ZIP archive',
+              'Funding application entries (1–5) with verification screenshots',
+            ].map((item) => (
+              <li key={item} className="flex items-start gap-2.5">
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#60A5FA] mt-0.5" />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+
+          <div className="rounded-xl border border-white/10 bg-[#0E1D3D]/80 p-4 flex items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D63FF]/20 text-[#60A5FA]">
+              <Award className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="text-xs font-semibold text-white">50-Mark Evaluation Standard</div>
+              <div className="text-[11px] text-slate-400">
+                Carousel (5), Video (5), Docs (5), Funding (10), UI/Mapping/Completion (25)
+              </div>
+            </div>
+          </div>
+        </motion.div>
+
+        <div className="relative z-10 text-xs text-slate-400">
+          Verified `@tuf.edu.pk` Academic Registration
+        </div>
+      </aside>
+
+      {/* Right Form Panel */}
+      <main className="lg:col-span-7 flex flex-col justify-between px-4 py-8 sm:px-10 lg:px-14 bg-white">
+        <div className="flex items-center justify-between">
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#081226] transition-colors"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Back to Showcase</span>
+          </Link>
+
+          <Link to="/" className="flex lg:hidden items-center gap-2">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1D63FF] text-white">
+              <GraduationCap className="h-4 w-4" />
+            </div>
+            <span className="text-sm font-bold text-[#081226]">Campus.</span>
+          </Link>
+        </div>
+
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35 }}
+          className="mx-auto my-auto w-full max-w-lg py-8"
+        >
+          <div className="mb-6">
+            <h2 className="text-2xl font-extrabold tracking-tight text-[#081226] sm:text-3xl">
+              Student Registration
+            </h2>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Register with your `@tuf.edu.pk` email and BS-CS 5th Semester academic record.
+            </p>
           </div>
 
           {error && (
-            <div className="mb-5 p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">
+            <div className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
               {error}
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                Full Name *
-              </label>
-              <input
-                type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. Ali Ahmad"
-                required
-                className="w-full px-3.5 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/60 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212]"
-              />
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                  Roll Number *
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                  Full Name *
                 </label>
-                <input
-                  type="text"
-                  value={studentId}
-                  onChange={(e) => setStudentId(e.target.value)}
-                  placeholder="2024-BS-CS-025"
-                  required
-                  className="w-full px-3 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/60 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212] font-mono"
-                />
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="e.g. Ayesha Khan"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D63FF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
+                  />
+                </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                  CGPA *
+                <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                  Roll Number *
+                </label>
+                <div className="relative">
+                  <Hash className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    required
+                    value={studentId}
+                    onChange={(e) => setStudentId(e.target.value)}
+                    placeholder="2024-BS-CS-025"
+                    className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-3 text-sm font-mono text-slate-900 placeholder:text-slate-400 focus:border-[#1D63FF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                  Current CGPA *
                 </label>
                 <input
                   type="number"
                   step="0.01"
                   min="0"
                   max="4"
+                  required
                   value={cgpa}
                   onChange={(e) => setCgpa(e.target.value)}
-                  placeholder="3.50"
+                  placeholder="e.g. 3.45"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D63FF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                  BS-CS 5th Semester Section *
+                </label>
+                <div className="grid grid-cols-3 gap-2">
+                  {['5A', '5B', '5C'].map((sec) => {
+                    const active = section === sec;
+                    return (
+                      <button
+                        key={sec}
+                        type="button"
+                        onClick={() => setSection(sec)}
+                        className={`rounded-xl border py-2.5 text-xs font-bold transition-all ${
+                          active
+                            ? 'border-[#1D63FF] bg-[#1D63FF] text-white shadow-sm'
+                            : 'border-slate-200 bg-[#F8FAFC] text-slate-700 hover:border-slate-300'
+                        }`}
+                      >
+                        {sec}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                University Email Address (@tuf.edu.pk) *
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="email"
                   required
-                  className="w-full px-3 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/60 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212] font-mono"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="your.roll@tuf.edu.pk"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D63FF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                Section (5th Semester) *
+              <label className="mb-1.5 block text-xs font-semibold text-[#081226]">
+                Password * (min. 8 characters)
               </label>
-              <select
-                value={section}
-                onChange={(e) => setSection(e.target.value)}
-                required
-                className="w-full px-3.5 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212]"
-              >
-                <option value="">Select Section</option>
-                <option value="5A">Section 5A</option>
-                <option value="5B">Section 5B</option>
-                <option value="5C">Section 5C</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                Institutional Email Address *
-              </label>
-              <input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. student@tuf.edu.pk"
-                required
-                className="w-full px-3.5 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/60 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212]"
-              />
-              <p className="text-[11px] text-[#536471] mt-1">Must be an official @tuf.edu.pk email address</p>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#121212] mb-1.5">
-                Password *
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Minimum 8 characters"
-                required
-                className="w-full px-3.5 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/60 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212]"
-              />
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                  className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] py-2.5 pl-10 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#1D63FF] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-2.5 text-sm mt-2"
+              className="btn-electric w-full py-3 text-sm mt-2"
             >
-              <span>{loading ? 'Creating Account...' : 'Create Student Account'}</span>
-              {!loading && <ArrowRight className="w-4 h-4" />}
+              <span>{loading ? 'Creating Student Account...' : 'Create Account & Continue'}</span>
+              <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <div className="border-t border-[#EFF3F4] mt-6 pt-4 text-center">
-            <p className="text-xs text-[#536471]">
-              Already registered?{' '}
-              <Link to="/login" className="font-semibold text-[#121212] underline">
-                Sign In here
-              </Link>
-            </p>
-          </div>
+          <p className="mt-6 border-t border-slate-100 pt-5 text-center text-xs text-slate-500">
+            Already registered?{' '}
+            <Link to="/login" className="font-semibold text-[#1D63FF] hover:underline">
+              Sign in here
+            </Link>
+          </p>
+        </motion.div>
+
+        <div className="text-center lg:text-left text-[11px] text-slate-400">
+          BS Computer Science &bull; Sections 5A, 5B, 5C
         </div>
-      </div>
+      </main>
     </div>
   );
 };

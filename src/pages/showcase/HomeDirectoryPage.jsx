@@ -1,409 +1,698 @@
-import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Search,
   ArrowRight,
-  PlayCircle,
-  Sparkles,
-  LogOut,
-  LayoutDashboard,
+  Award,
+  Code2,
+  Compass,
+  FolderGit2,
+  GraduationCap,
   Layers,
-  FolderKanban,
-  Menu,
-  X
+  LayoutDashboard,
+  LogOut,
+  Search,
+  Sparkles,
+  User,
+  Users,
+  Video,
+  X,
 } from 'lucide-react';
-import { getShowcaseProjects, resolveImageUrl } from '../../services/api';
+import { getCategories, getShowcaseProjects } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
-const SECTIONS = [
-  { id: '', label: 'All Projects' },
-  { id: '5A', label: 'Section 5A' },
-  { id: '5B', label: 'Section 5B' },
-  { id: '5C', label: 'Section 5C' },
-];
+const SECTIONS = ['All', '5A', '5B', '5C'];
 
-export const HomeDirectoryPage = () => {
+export default function HomeDirectoryPage() {
   const { user, isStudent, logout } = useAuth();
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const shouldReduceMotion = useReducedMotion();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const heroRef = useRef(null);
+
+  const initialSection = searchParams.get('section');
+  const [selectedSection, setSelectedSection] = useState(
+    ['5A', '5B', '5C'].includes(initialSection) ? initialSection : 'All'
+  );
+  const [selectedCategoryId, setSelectedCategoryId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSection, setSelectedSection] = useState('');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [allProjects, setAllProjects] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  // Mouse spotlight / subtle parallax state
+  const [mousePos, setMousePos] = useState({ x: 50, y: 35, offsetX: 0, offsetY: 0 });
+
+  useEffect(() => {
+    const paramSec = searchParams.get('section');
+    if (['5A', '5B', '5C'].includes(paramSec)) {
+      setSelectedSection(paramSec);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     let active = true;
-    const fetchProjects = async () => {
+    const loadInitial = async () => {
       setLoading(true);
+      setError('');
       try {
-        const params = { sort: 'section_asc' };
-        if (searchQuery.trim()) params.search = searchQuery.trim();
-        if (selectedSection) params.section = selectedSection;
-        const res = await getShowcaseProjects(params);
-        if (active) {
-          setProjects(res.data || []);
-        }
+        const [projRes, catRes] = await Promise.all([
+          getShowcaseProjects(),
+          getCategories().catch(() => ({ data: [] })),
+        ]);
+        if (!active) return;
+        setAllProjects(Array.isArray(projRes.data) ? projRes.data : []);
+        setCategories(Array.isArray(catRes.data) ? catRes.data : []);
       } catch (err) {
-        console.error('Failed to load project directory:', err);
+        if (active) {
+          setError(err.response?.data?.detail || 'Unable to load submitted showcase projects.');
+        }
       } finally {
         if (active) setLoading(false);
       }
     };
-
-    const timer = setTimeout(fetchProjects, 150);
+    loadInitial();
     return () => {
       active = false;
-      clearTimeout(timer);
     };
-  }, [searchQuery, selectedSection]);
+  }, []);
+
+  const handleHeroMouseMove = (e) => {
+    if (shouldReduceMotion || !heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const offsetX = ((e.clientX - rect.left) / rect.width - 0.5) * 20;
+    const offsetY = ((e.clientY - rect.top) / rect.height - 0.5) * 14;
+    setMousePos({ x: xPct, y: yPct, offsetX, offsetY });
+  };
+
+  const handleSectionSelect = (sec) => {
+    setSelectedSection(sec);
+    if (sec === 'All') {
+      searchParams.delete('section');
+      setSearchParams(searchParams, { replace: true });
+    } else {
+      setSearchParams({ section: sec }, { replace: true });
+    }
+  };
+
+  const scrollToExplore = (sec = null) => {
+    if (sec) handleSectionSelect(sec);
+    const el = document.getElementById('explore-projects');
+    if (el) {
+      el.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth' });
+    }
+  };
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return allProjects.filter((proj) => {
+      if (selectedSection !== 'All') {
+        const projSec = (proj.student_profile?.section || '').toUpperCase();
+        if (projSec !== selectedSection) return false;
+      }
+      if (selectedCategoryId) {
+        if (String(proj.category_id || proj.category?.id || '') !== String(selectedCategoryId)) {
+          return false;
+        }
+      }
+      if (q) {
+        const title = (proj.project_title || '').toLowerCase();
+        const desc = (proj.short_description || '').toLowerCase();
+        const owner = (proj.student_owner?.name || '').toLowerCase();
+        const domain = (proj.category?.name || '').toLowerCase();
+        const techNames = (proj.technologies || []).map((t) => t.name.toLowerCase()).join(' ');
+        if (
+          !title.includes(q) &&
+          !desc.includes(q) &&
+          !owner.includes(q) &&
+          !domain.includes(q) &&
+          !techNames.includes(q)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [allProjects, selectedSection, selectedCategoryId, searchQuery]);
+
+  // Real computed statistics (zero fake numbers)
+  const activeDomainCount = useMemo(() => {
+    const usedIds = new Set(
+      allProjects.map((p) => p.category_id || p.category?.id).filter(Boolean)
+    );
+    if (usedIds.size > 0) return usedIds.size;
+    return categories.length;
+  }, [allProjects, categories]);
+
+  const stats = [
+    {
+      icon: FolderGit2,
+      value: loading ? '—' : String(allProjects.length).padStart(2, '0'),
+      label: 'Submitted Projects',
+    },
+    {
+      icon: Users,
+      value: '03',
+      label: 'Sections (5A, 5B, 5C)',
+    },
+    {
+      icon: Code2,
+      value: String(activeDomainCount).padStart(2, '0'),
+      label: activeDomainCount === 1 ? 'Project Domain' : 'Project Domains',
+    },
+    {
+      icon: Award,
+      value: '50',
+      label: 'Rubric Evaluation Marks',
+    },
+  ];
+
+  const featuredPreview = allProjects[0] || null;
 
   return (
-    <div className="min-h-screen bg-[#EFF3F4] flex text-[#121212]">
-      {/* Mobile Sidebar Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-[#121212]/40 backdrop-blur-xs lg:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+      {/* Sleek Horizontal Top Navigation (No Sidebar) */}
+      <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#081226]/95 backdrop-blur-md text-white">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D63FF] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
+              <GraduationCap className="h-5 w-5" />
+            </div>
+            <div className="leading-tight">
+              <span className="block text-[15px] font-bold tracking-tight text-white">Campus.</span>
+              <span className="block text-[11px] font-medium text-slate-400">Project Portal</span>
+            </div>
+          </Link>
 
-      {/* Persistent App-Style Left Sidebar (Hyperfolio & BoardaFolio Style, NO Box Logo) */}
-      <aside
-        className={`fixed lg:sticky top-0 left-0 z-50 lg:z-30 h-screen w-64 bg-white border-r border-[#D5DBE0] flex flex-col justify-between transition-transform duration-200 ${
-          mobileMenuOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div className="p-5 space-y-6 overflow-y-auto">
-          {/* Pure Text Brand Header (No Box Logo) */}
-          <div className="flex items-start justify-between gap-2 pb-4 border-b border-[#D5DBE0]">
-            <Link to="/" onClick={() => setMobileMenuOpen(false)} className="space-y-1.5 block">
-              <span className="font-display text-lg font-extrabold tracking-tight text-[#121212] block leading-none">
-                Project Portal
-              </span>
-              <span className="text-[11px] font-medium text-[#536471] block">
-                BS Computer Science &bull; 5th Sem
-              </span>
-              <span className="status-pill-green mt-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#039754]" />
-                <span>BS-CS 5A &bull; 5B &bull; 5C</span>
-              </span>
-            </Link>
-
+          <nav className="hidden md:flex items-center gap-1">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen(false)}
-              className="lg:hidden p-1.5 text-[#536471] hover:text-[#121212] rounded-lg"
-              aria-label="Close navigation"
+              onClick={() => scrollToExplore('All')}
+              className={`rounded-lg px-3.5 py-2 text-[13px] font-medium transition-colors ${
+                selectedSection === 'All'
+                  ? 'bg-white/10 text-white'
+                  : 'text-slate-300 hover:bg-white/10 hover:text-white'
+              }`}
             >
-              <X className="w-4 h-4" />
+              Explore Projects
             </button>
-          </div>
-
-          {/* Directory Navigation */}
-          <div className="space-y-1.5">
-            <span className="px-3 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#536471] block mb-2">
-              Project Directory
-            </span>
-            {SECTIONS.map((sec) => {
-              const active = selectedSection === sec.id;
-              return (
-                <button
-                  key={sec.id || 'all'}
-                  type="button"
-                  onClick={() => {
-                    setSelectedSection(sec.id);
-                    setMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs transition-all ${
-                    active
-                      ? 'bg-[#121212] text-white font-semibold shadow-sm'
-                      : 'text-[#536471] hover:text-[#121212] hover:bg-[#EFF3F4] font-medium'
-                  }`}
-                >
-                  <span className="flex items-center gap-2.5">
-                    <FolderKanban className="w-3.5 h-3.5" />
-                    <span>{sec.label}</span>
-                  </span>
-                  {active && <span className="w-1.5 h-1.5 rounded-full bg-[#039754]" />}
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Workspace Shortcut if logged in */}
-          {user && (
-            <div className="space-y-1.5 pt-2 border-t border-[#D5DBE0]">
-              <span className="px-3 text-[10px] font-mono font-semibold uppercase tracking-wider text-[#536471] block mb-2">
-                Workspace
-              </span>
-              <Link
-                to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
-                className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-[#121212] bg-[#EFF3F4] hover:bg-[#E2E8EB] transition-colors"
-              >
-                <LayoutDashboard className="w-3.5 h-3.5" />
-                <span>{isStudent ? 'My Project Workspace' : 'Admin Evaluation Desk'}</span>
-              </Link>
-            </div>
-          )}
-        </div>
-
-        {/* Bottom Sidebar Info */}
-        <div className="p-4 border-t border-[#D5DBE0] bg-[#F8FAFB] space-y-3">
-          {user ? (
-            <>
-              <div className="px-3 py-2.5 rounded-xl bg-white border border-[#D5DBE0]">
-                <span className="text-[10px] font-mono uppercase text-[#536471] block">Signed in as</span>
-                <span className="text-xs font-bold text-[#121212] block truncate mt-0.5">{user.name}</span>
-              </div>
+            {['5A', '5B', '5C'].map((sec) => (
               <button
+                key={sec}
                 type="button"
-                onClick={logout}
-                className="w-full btn-secondary py-2 text-xs font-semibold"
+                onClick={() => scrollToExplore(sec)}
+                className={`rounded-lg px-3 py-2 text-[13px] font-medium transition-colors ${
+                  selectedSection === sec
+                    ? 'bg-[#1D63FF]/25 text-[#93C5FD] border border-[#1D63FF]/40'
+                    : 'text-slate-300 hover:bg-white/10 hover:text-white'
+                }`}
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Sign Out</span>
+                Section {sec}
               </button>
-            </>
-          ) : (
-            <div className="px-3 py-2.5 rounded-xl bg-white border border-[#D5DBE0] text-[11px] text-[#536471] leading-relaxed">
-              Public showcase of BS Computer Science 5th Semester projects. Sign up to submit yours.
-            </div>
-          )}
-        </div>
-      </aside>
+            ))}
+          </nav>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Sticky Header Bar with Login & Signup on Top Right */}
-        <header className="sticky top-0 z-30 h-16 bg-white/90 backdrop-blur-md border-b border-[#D5DBE0] px-4 sm:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl border border-[#D5DBE0] bg-white text-[#121212]"
-              aria-label="Open menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="min-w-0">
-              <span className="text-xs font-semibold text-[#121212] truncate block">
-                {selectedSection ? `Section ${selectedSection} Projects` : 'Public Project Directory'}
-              </span>
-              <span className="text-[11px] text-[#536471] hidden sm:block">
-                Submission Portal for BS CS 5th Semester
-              </span>
-            </div>
-          </div>
-
-          {/* Top-Right Sign In & Sign Up */}
-          <div className="flex items-center gap-2.5 flex-shrink-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {user ? (
               <>
                 <Link
                   to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
-                  className="btn-primary px-4 py-2 text-xs"
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5" />
+                  <LayoutDashboard className="h-4 w-4" />
                   <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={logout}
-                  className="btn-secondary px-3.5 py-2 text-xs"
+                  title="Sign out"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors"
                 >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Sign Out</span>
+                  <LogOut className="h-4 w-4" />
                 </button>
               </>
             ) : (
               <>
-                <Link to="/login" className="btn-secondary px-4 py-2 text-xs font-semibold">
+                <Link
+                  to="/login"
+                  className="rounded-lg border border-white/15 px-3.5 py-2 text-[13px] font-medium text-slate-100 hover:bg-white/10 transition-colors"
+                >
                   Sign In
                 </Link>
-                <Link to="/register" className="btn-primary px-4 py-2 text-xs">
-                  <span>Sign Up</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
+                <Link
+                  to="/register"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                >
+                  <span>Submit Project</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </>
             )}
           </div>
-        </header>
+        </div>
+      </header>
 
-        {/* Main Workspace Canvas */}
-        <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-8 py-8 space-y-6">
-          {/* Hero / Greeting Bento Block */}
-          <section className="bento-card p-6 sm:p-8 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <span className="status-pill-green">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#039754] animate-pulse" />
-                <span>BS Computer Science &bull; 5th Semester Showcase</span>
-              </span>
-              <span className="text-[11px] font-mono text-[#536471] bg-[#EFF3F4] px-3 py-1 rounded-full border border-[#D5DBE0]">
-                Sections 5A &bull; 5B &bull; 5C
-              </span>
+      {/* Immersive Midnight Navy Hero */}
+      <section
+        ref={heroRef}
+        onMouseMove={handleHeroMouseMove}
+        className="relative overflow-hidden bg-gradient-to-b from-[#081226] via-[#071022] to-[#050B18] text-white"
+      >
+        {/* Interactive Grid + Mouse Spotlight */}
+        <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-85" />
+        <div
+          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
+          style={{
+            background: `radial-gradient(640px circle at ${mousePos.x}% ${mousePos.y}%, rgba(29, 99, 255, 0.22), transparent 65%)`,
+          }}
+        />
+        <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#1D63FF]/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#38BDF8]/10 blur-3xl" />
+
+        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+            {/* Hero Left Copy */}
+            <div className="lg:col-span-6 space-y-6">
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4 }}
+                className="inline-flex items-center gap-2 rounded-full border border-[#1D63FF]/35 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]"
+              >
+                <GraduationCap className="h-3.5 w-3.5 text-[#60A5FA]" />
+                <span>BS Computer Science &bull; 5th Semester</span>
+              </motion.div>
+
+              <motion.h1
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.08 }}
+                className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]"
+              >
+                Where Ideas Become{' '}
+                <span className="bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#1D63FF] bg-clip-text text-transparent">
+                  Innovation.
+                </span>
+              </motion.h1>
+
+              <motion.p
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.16 }}
+                className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
+              >
+                A curated academic showcase of Web Technologies applications built by BS Computer
+                Science 5th Semester students across Sections 5A, 5B, and 5C — complete with five
+                showcase visuals, abstracts, and video walkthroughs.
+              </motion.p>
+
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.24 }}
+                className="flex flex-wrap items-center gap-3 pt-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => scrollToExplore()}
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/20 hover:bg-slate-100 active:scale-[0.99] transition-all"
+                >
+                  <span>Explore Projects</span>
+                  <ArrowRight className="h-4 w-4 text-[#1D63FF]" />
+                </button>
+                <Link
+                  to={user ? (isStudent ? '/student/dashboard' : '/teacher/dashboard') : '/register'}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                >
+                  <Sparkles className="h-4 w-4 text-[#60A5FA]" />
+                  <span>{user ? 'Open Workspace' : 'Submit Your Project'}</span>
+                </Link>
+              </motion.div>
             </div>
 
-            <div className="space-y-2.5 max-w-3xl">
-              <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#121212] leading-[1.12]">
-                Submission Portal for BS CS 5th Semester
-              </h1>
-              <p className="text-sm text-[#536471] leading-relaxed">
-                Explore semester software projects built by 5th semester BS Computer Science students across Sections 5A, 5B, and 5C—featuring project abstracts, 5-image visual carousels, and explanatory video walkthroughs.
-              </p>
-            </div>
+            {/* Hero Right Floating Interactive Interface Previews */}
+            <div className="lg:col-span-6 relative">
+              <motion.div
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 18 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.15 }}
+                style={
+                  shouldReduceMotion
+                    ? undefined
+                    : {
+                        transform: `translate3d(${mousePos.offsetX * 0.4}px, ${
+                          mousePos.offsetY * 0.4
+                        }px, 0)`,
+                        transition: 'transform 180ms ease-out',
+                      }
+                }
+                className="relative mx-auto max-w-lg lg:max-w-none"
+              >
+                {/* Floating Geometric Ring */}
+                <div className="pointer-events-none absolute -top-6 right-8 h-24 w-24 rounded-2xl border border-[#1D63FF]/30 bg-[#1D63FF]/10 rotate-12" />
 
-            {/* Search & Inline Section Filter */}
-            <div className="pt-2 flex flex-col md:flex-row gap-3">
-              <div className="relative flex-1">
-                <Search className="w-4 h-4 text-[#536471] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search projects by title or abstract..."
-                  className="w-full pl-10 pr-4 py-2.5 bg-[#EFF3F4]/60 focus:bg-white border border-[#D5DBE0] rounded-xl text-sm text-[#121212] placeholder:text-[#536471]/70 focus:outline-none focus:ring-2 focus:ring-[#121212]/10 focus:border-[#121212]"
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center gap-1 bg-[#EFF3F4] p-1 rounded-xl border border-[#D5DBE0]">
-                {SECTIONS.map((sec) => {
-                  const active = selectedSection === sec.id;
-                  return (
-                    <button
-                      key={sec.id || 'all-pill'}
-                      type="button"
-                      onClick={() => setSelectedSection(sec.id)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                        active
-                          ? 'bg-white text-[#121212] shadow-2xs border border-[#D5DBE0]'
-                          : 'text-[#536471] hover:text-[#121212]'
-                      }`}
-                    >
-                      {sec.id ? sec.id : 'All'}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-
-          {/* Feed Count Bar */}
-          <div className="flex items-center justify-between px-1">
-            <div className="flex items-center gap-2 text-xs font-medium text-[#536471]">
-              <Layers className="w-3.5 h-3.5" />
-              <span>
-                Showing <strong className="text-[#121212] font-semibold">{projects.length}</strong>{' '}
-                {projects.length === 1 ? 'project' : 'projects'}
-              </span>
-            </div>
-          </div>
-
-          {/* Public Projects Feed: ONLY Title, Abstract, 5 Carousel Images, Explanatory Video */}
-          {loading ? (
-            <div className="space-y-5">
-              {[1, 2].map((n) => (
-                <div key={n} className="bento-card p-6 sm:p-8 space-y-4 animate-pulse">
-                  <div className="h-6 bg-[#EFF3F4] rounded-lg w-2/3" />
-                  <div className="h-4 bg-[#EFF3F4] rounded-lg w-full" />
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 pt-2">
-                    <div className="lg:col-span-7 h-72 bg-[#EFF3F4] rounded-xl" />
-                    <div className="lg:col-span-5 h-72 bg-[#EFF3F4] rounded-xl" />
+                {/* Primary Floating Showcase Frame */}
+                <div className="relative rounded-2xl border border-white/15 bg-[#0E1D3D]/85 p-3 shadow-2xl backdrop-blur-md">
+                  <div className="flex items-center justify-between border-b border-white/10 pb-2.5 px-1">
+                    <div className="flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#1D63FF]" />
+                    </div>
+                    <span className="font-mono text-[10px] text-slate-400">
+                      BS-CS &bull; Web Technologies Showcase
+                    </span>
                   </div>
-                </div>
-              ))}
-            </div>
-          ) : projects.length === 0 ? (
-            <div className="bento-card p-14 text-center space-y-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#EFF3F4] border border-[#D5DBE0] flex items-center justify-center mx-auto text-[#536471]">
-                <Sparkles className="w-5 h-5" />
-              </div>
-              <h3 className="font-display text-lg font-bold text-[#121212]">No projects published yet</h3>
-              <p className="text-xs text-[#536471] max-w-md mx-auto leading-relaxed">
-                Submitted BS Computer Science 5th Semester projects will appear here automatically. Students can sign up or sign in from the top right to submit their project.
-              </p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {projects.map((p) => {
-                const resolvedVideoUrl = p.video_url ? resolveImageUrl(p.video_url) : null;
 
-                return (
-                  <article key={p.id} className="bento-card-hover p-6 sm:p-7 space-y-5">
-                    {/* Title + Abstract ONLY */}
-                    <div className="space-y-2 border-b border-[#EFF3F4] pb-4">
-                      <h2 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[#121212] leading-snug">
-                        {p.project_title}
-                      </h2>
-                      <p className="text-sm text-[#536471] leading-relaxed">
-                        {p.short_description}
-                      </p>
+                  <div className="mt-3 grid grid-cols-12 gap-3">
+                    <div className="col-span-7 rounded-xl border border-white/10 bg-[#081226] p-4 flex flex-col justify-between min-h-[175px]">
+                      <div className="space-y-2">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#1D63FF]/20 px-2 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
+                          5-Slide Gallery + Video
+                        </span>
+                        <h3 className="text-sm font-bold text-white leading-snug line-clamp-2">
+                          {featuredPreview
+                            ? featuredPreview.project_title
+                            : 'Full-Stack Web Engineering Showcase'}
+                        </h3>
+                        <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
+                          {featuredPreview
+                            ? featuredPreview.short_description
+                            : 'Structured project documentation, five visual slides, demo walkthrough videos, and faculty 50-mark evaluation.'}
+                        </p>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
+                        <span>
+                          {featuredPreview
+                            ? `Section ${featuredPreview.student_profile?.section || '5A'}`
+                            : 'Sections 5A • 5B • 5C'}
+                        </span>
+                        <span className="font-mono text-[#60A5FA]">
+                          {featuredPreview ? 'Live' : 'Open'}
+                        </span>
+                      </div>
                     </div>
 
-                    {/* Media Row: 5 Carousel Images & Explanatory Video */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                      <div className="lg:col-span-7">
-                        {(p.project_images && p.project_images.length > 0) || p.title_image_url ? (
-                          <ProjectImageGallery
-                            images={p.project_images}
-                            fallbackTitleUrl={p.title_image_url}
-                            projectTitle={p.project_title}
-                          />
-                        ) : (
-                          <div className="border border-dashed border-[#D5DBE0] rounded-2xl bg-[#EFF3F4]/50 h-64 flex items-center justify-center text-xs text-[#536471]">
-                            No carousel images uploaded yet
-                          </div>
-                        )}
+                    <div className="col-span-5 flex flex-col gap-3">
+                      <div className="flex-1 rounded-xl border border-white/10 bg-[#081226]/90 p-3.5 flex flex-col justify-between">
+                        <div className="flex items-center justify-between">
+                          <Compass className="h-4 w-4 text-[#38BDF8]" />
+                          <span className="font-mono text-[10px] text-slate-400">SEM 05</span>
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-white">Interactive Cards</div>
+                          <div className="text-[11px] text-slate-400">5 screenshots per entry</div>
+                        </div>
                       </div>
-
-                      <div className="lg:col-span-5">
-                        <div className="border border-[#D5DBE0] rounded-2xl bg-[#F8FAFB] p-3.5 space-y-3">
-                          <div className="flex items-center justify-between text-xs">
-                            <div className="flex items-center gap-2">
-                              <PlayCircle className="w-4 h-4 text-[#121212]" />
-                              <span className="font-semibold text-[#121212]">Explanatory Video</span>
-                            </div>
-                            <span className="font-mono text-[10px] px-2 py-0.5 rounded-full bg-white border border-[#D5DBE0] text-[#536471]">
-                              2&ndash;3 min
-                            </span>
-                          </div>
-
-                          {resolvedVideoUrl ? (
-                            <div className="rounded-xl overflow-hidden bg-[#121212] border border-[#D5DBE0] aspect-video flex items-center justify-center">
-                              <video
-                                controls
-                                preload="metadata"
-                                playsInline
-                                className="w-full h-full object-contain"
-                                src={resolvedVideoUrl}
-                              >
-                                Your browser does not support video playback.
-                              </video>
-                            </div>
-                          ) : (
-                            <div className="rounded-xl border border-dashed border-[#D5DBE0] bg-white aspect-video flex flex-col items-center justify-center gap-2 text-center p-4">
-                              <PlayCircle className="w-7 h-7 text-[#CCD4D9]" />
-                              <span className="text-xs text-[#536471] font-medium">
-                                Explanatory video not uploaded yet
-                              </span>
-                            </div>
-                          )}
+                      <div className="flex-1 rounded-xl border border-[#1D63FF]/35 bg-[#1D63FF]/15 p-3.5 flex flex-col justify-between">
+                        <div className="flex items-center justify-between">
+                          <Video className="h-4 w-4 text-[#93C5FD]" />
+                          <span className="font-mono text-[10px] text-[#BFDBFE]">DEMO</span>
+                        </div>
+                        <div>
+                          <div className="text-xs font-semibold text-white">Video Walkthrough</div>
+                          <div className="text-[11px] text-slate-300">2–3 min runtime check</div>
                         </div>
                       </div>
                     </div>
-                  </article>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Real Project Statistics Bar */}
+      <section className="relative z-10 -mt-7 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.2 }}
+          className="surface-card grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 sm:divide-x divide-slate-200/80 shadow-lg shadow-slate-900/5"
+        >
+          {stats.map((item) => {
+            const Icon = item.icon;
+            return (
+              <div key={item.label} className="flex items-center gap-3.5 px-5 py-4 sm:py-5">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D63FF]">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-xl font-extrabold tracking-tight text-[#081226]">
+                    {item.value}
+                  </div>
+                  <div className="truncate text-xs font-medium text-slate-500">{item.label}</div>
+                </div>
+              </div>
+            );
+          })}
+        </motion.div>
+      </section>
+
+      {/* Explore Projects Gallery */}
+      <main id="explore-projects" className="flex-1 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+        {/* Heading + Search Row */}
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold tracking-tight text-[#081226] sm:text-3xl">
+              Explore Projects
+            </h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Browse BS Computer Science 5th Semester projects submitted across Sections 5A, 5B,
+              and 5C.
+            </p>
+          </div>
+
+          <div className="relative w-full lg:w-96">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search projects by title, student or tech..."
+              className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-10 pr-9 text-sm text-slate-900 placeholder:text-slate-400 shadow-sm focus:border-[#1D63FF] focus:outline-none focus:ring-2 focus:ring-[#1D63FF]/15"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Section + Domain Filters */}
+        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          {/* Section Pills */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">
+              Sections:
+            </span>
+            {SECTIONS.map((sec) => {
+              const active = selectedSection === sec;
+              return (
+                <button
+                  key={sec}
+                  type="button"
+                  onClick={() => handleSectionSelect(sec)}
+                  className={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                    active
+                      ? 'bg-[#1D63FF] text-white shadow-sm'
+                      : 'border border-slate-200 bg-slate-50 text-slate-700 hover:border-slate-300 hover:bg-slate-100'
+                  }`}
+                >
+                  {sec === 'All' ? 'All Sections' : sec}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Domain Category Pills */}
+          {categories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 mr-1">
+                Domains:
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedCategoryId('')}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                  selectedCategoryId === ''
+                    ? 'bg-[#081226] text-white'
+                    : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                }`}
+              >
+                All Domains
+              </button>
+              {categories.map((cat) => {
+                const active = String(selectedCategoryId) === String(cat.id);
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => setSelectedCategoryId(active ? '' : String(cat.id))}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                      active
+                        ? 'bg-[#081226] text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50'
+                    }`}
+                  >
+                    <Layers className="h-3 w-3 opacity-70" />
+                    <span>{cat.name}</span>
+                  </button>
                 );
               })}
             </div>
           )}
-        </main>
+        </div>
 
-        {/* Clean Footer */}
-        <footer className="py-5 px-6 border-t border-[#D5DBE0] bg-white text-center text-xs text-[#536471]">
-          Submission Portal for BS CS 5th Semester (5A, 5B, 5C)
-        </footer>
-      </div>
+        {/* Gallery Grid */}
+        {loading ? (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2, 3, 4, 5].map((i) => (
+              <div key={i} className="surface-card overflow-hidden p-4 space-y-4">
+                <div className="aspect-[16/10] w-full rounded-xl bg-slate-200 animate-pulse" />
+                <div className="h-5 w-3/4 rounded bg-slate-200 animate-pulse" />
+                <div className="h-4 w-full rounded bg-slate-100 animate-pulse" />
+                <div className="h-8 w-full rounded-lg bg-slate-100 animate-pulse" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div className="mt-8 surface-card p-8 text-center">
+            <p className="text-sm font-medium text-rose-600">{error}</p>
+          </div>
+        ) : filteredProjects.length === 0 ? (
+          <div className="mt-8 surface-card p-12 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D63FF]">
+              <FolderGit2 className="h-6 w-6" />
+            </div>
+            <h3 className="mt-4 text-lg font-bold text-[#081226]">
+              {allProjects.length === 0
+                ? 'No Projects Submitted Yet'
+                : 'No Projects Match Current Filters'}
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-md text-sm text-slate-500">
+              {allProjects.length === 0
+                ? 'Student submissions for BS Computer Science 5th Semester will appear here as soon as teams upload their showcase work.'
+                : 'Try clearing the search query or switching to All Sections and All Domains.'}
+            </p>
+            {allProjects.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  handleSectionSelect('All');
+                  setSelectedCategoryId('');
+                  setSearchQuery('');
+                }}
+                className="btn-outline mt-5"
+              >
+                Reset All Filters
+              </button>
+            ) : (
+              <Link to={user ? '/student/dashboard' : '/register'} className="btn-electric mt-5 inline-flex">
+                <span>{user ? 'Go to Workspace' : 'Submit First Project'}</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
+        ) : (
+          <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {filteredProjects.map((project, index) => {
+              const section = project.student_profile?.section || '5A';
+              const domainName = project.category?.name || 'Web Technologies';
+              const ownerName = project.student_owner?.name || 'BS-CS Student';
+              const teamCount = Number(project.team_members_count) || 0;
+
+              return (
+                <motion.article
+                  key={project.id}
+                  initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.15 }}
+                  transition={{ duration: 0.35, delay: Math.min(index * 0.05, 0.25) }}
+                  className="surface-card-hover group flex flex-col overflow-hidden p-4"
+                >
+                  {/* Large 5-Image Carousel */}
+                  <ProjectImageGallery
+                    images={project.project_images || []}
+                    fallbackTitleUrl={project.title_image_url}
+                    projectTitle={project.project_title}
+                    compact
+                    showThumbnails={false}
+                    aspectClass="aspect-[16/10]"
+                  />
+
+                  {/* Card Body */}
+                  <div className="mt-4 flex flex-1 flex-col justify-between space-y-4">
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-[#EFF6FF] px-2.5 py-1 text-[11px] font-semibold text-[#1D63FF]">
+                          <Layers className="h-3 w-3" />
+                          {domainName}
+                        </span>
+                        <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-[#081226]">
+                          {section}
+                        </span>
+                      </div>
+
+                      <Link to={`/projects/${project.id}`} className="block">
+                        <h3 className="text-base font-bold tracking-tight text-[#081226] group-hover:text-[#1D63FF] transition-colors line-clamp-1">
+                          {project.project_title}
+                        </h3>
+                      </Link>
+
+                      <p className="text-xs leading-relaxed text-slate-600 line-clamp-2">
+                        {project.short_description}
+                      </p>
+                    </div>
+
+                    {/* Footer Row */}
+                    <div className="flex items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+                          <User className="h-3.5 w-3.5" />
+                        </div>
+                        <span className="truncate text-xs font-medium text-slate-700">
+                          {ownerName}
+                          {teamCount > 0 ? ` +${teamCount}` : ''}
+                        </span>
+                      </div>
+
+                      <Link
+                        to={`/projects/${project.id}`}
+                        className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-[#081226] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#1D63FF] transition-colors"
+                      >
+                        <span>View Project</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </motion.article>
+              );
+            })}
+          </div>
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white mt-auto">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 py-6 sm:px-6 lg:px-8 text-xs text-slate-500">
+          <div className="flex items-center gap-2 font-medium text-slate-700">
+            <GraduationCap className="h-4 w-4 text-[#1D63FF]" />
+            <span>Project Submission Portal &bull; BS-CS 5th Semester (5A, 5B, 5C)</span>
+          </div>
+          <span>Web Technologies Course Showcase</span>
+        </div>
+      </footer>
     </div>
   );
-};
-
-export default HomeDirectoryPage;
+}

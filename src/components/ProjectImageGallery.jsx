@@ -1,40 +1,50 @@
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Maximize2, X, Image as ImageIcon } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X } from 'lucide-react';
 import { resolveImageUrl } from '../services/api';
 
-const DEFAULT_SLOT_LABELS = {
-  slide_1: 'Carousel Image 1',
-  slide_2: 'Carousel Image 2',
-  slide_3: 'Carousel Image 3',
-  slide_4: 'Carousel Image 4',
-  slide_5: 'Carousel Image 5',
-  title: 'Slide 1',
-  explanatory: 'Slide 2',
-  interface: 'Slide 3',
-  results: 'Slide 4',
-  workflow: 'Slide 5',
+const SLOT_LABELS = {
+  slide_1: 'Showcase Slide 1',
+  slide_2: 'Showcase Slide 2',
+  slide_3: 'Showcase Slide 3',
+  slide_4: 'Showcase Slide 4',
+  slide_5: 'Showcase Slide 5',
+  title: 'Title & Landing Page',
+  explanatory: 'System Flow & UI',
+  feature: 'Core Feature View',
+  architecture: 'Workflow & Output',
 };
 
-export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, projectTitle = 'Project' }) => {
-  const normalizedImages = React.useMemo(() => {
-    const valid = (images || [])
-      .filter((img) => img && img.url)
-      .map((img, idx) => ({
-        slot: img.slot || `image_${idx + 1}`,
-        label: img.label || DEFAULT_SLOT_LABELS[img.slot] || `Image ${idx + 1}`,
-        url: resolveImageUrl(img.url),
-      }));
-
-    if (valid.length === 0 && fallbackTitleUrl) {
+export default function ProjectImageGallery({
+  images = [],
+  fallbackTitleUrl = null,
+  projectTitle = 'Project',
+  compact = false,
+  showThumbnails = true,
+  aspectClass = 'aspect-[16/10]',
+}) {
+  const slides = useMemo(() => {
+    const valid = (Array.isArray(images) ? images : []).filter((img) => img && img.url);
+    if (valid.length > 0) {
+      return [...valid]
+        .sort((a, b) => (a.display_order || 0) - (b.display_order || 0))
+        .map((img, idx) => ({
+          id: img.id || `${img.slot || 'slide'}-${idx}`,
+          slot: img.slot || `slide_${idx + 1}`,
+          label: img.label || SLOT_LABELS[img.slot] || `Showcase Slide ${idx + 1}`,
+          url: resolveImageUrl(img.url),
+        }));
+    }
+    if (fallbackTitleUrl) {
       return [
         {
-          slot: 'title',
-          label: 'Title Image',
+          id: 'fallback-title',
+          slot: 'slide_1',
+          label: 'Project Preview',
           url: resolveImageUrl(fallbackTitleUrl),
         },
       ];
     }
-    return valid;
+    return [];
   }, [images, fallbackTitleUrl]);
 
   const [activeIndex, setActiveIndex] = useState(0);
@@ -42,155 +52,223 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
 
   useEffect(() => {
     setActiveIndex(0);
-  }, [normalizedImages.length, projectTitle]);
+  }, [projectTitle, slides.length]);
 
-  if (normalizedImages.length === 0) {
-    return null;
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setLightboxOpen(false);
+      if (e.key === 'ArrowRight' && slides.length > 1) {
+        setActiveIndex((prev) => (prev + 1) % slides.length);
+      }
+      if (e.key === 'ArrowLeft' && slides.length > 1) {
+        setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxOpen, slides.length]);
+
+  if (slides.length === 0) {
+    return (
+      <div
+        className={`w-full rounded-2xl border border-slate-200 bg-slate-100 flex flex-col items-center justify-center text-slate-400 ${aspectClass}`}
+      >
+        <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm">
+          <ImageIcon className="h-5 w-5 text-slate-400" />
+        </div>
+        <span className="text-xs font-medium text-slate-500">No showcase visuals uploaded</span>
+      </div>
+    );
   }
 
-  const current = normalizedImages[activeIndex] || normalizedImages[0];
-  const total = normalizedImages.length;
+  const safeIndex = Math.min(activeIndex, slides.length - 1);
+  const current = slides[safeIndex];
 
-  const goPrev = () => setActiveIndex((prev) => (prev - 1 + total) % total);
-  const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
+  const handlePrev = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  const handleNext = (e) => {
+    if (e) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+    setActiveIndex((prev) => (prev + 1) % slides.length);
+  };
 
   return (
-    <div className="border border-[#D5DBE0] rounded-2xl bg-[#F8FAFB] p-3 sm:p-4 space-y-3">
-      {/* Header Bar */}
-      <div className="flex items-center justify-between text-xs">
-        <div className="flex items-center gap-2">
-          <ImageIcon className="w-3.5 h-3.5 text-[#536471]" />
-          <span className="font-semibold text-[#121212]">{current.label}</span>
-          <span className="text-[#CCD4D9]">&bull;</span>
-          <span className="font-mono text-[11px] text-[#536471]">
-            {activeIndex + 1} / {total}
-          </span>
+    <>
+      <div className="space-y-3 select-none">
+        {/* Main Carousel Frame */}
+        <div
+          className={`group relative w-full overflow-hidden rounded-2xl border border-slate-200/90 bg-[#081226] shadow-sm ${aspectClass}`}
+        >
+          <img
+            src={current.url}
+            alt={`${projectTitle} - ${current.label}`}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+          />
+
+          {/* Subtle gradient scrim for legibility */}
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-[#050B18]/65 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#050B18]/80 via-[#050B18]/30 to-transparent" />
+
+          {/* Top Bar */}
+          <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-[#081226]/75 px-2.5 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+              <span className="font-mono text-[10px] text-[#60A5FA]">
+                {String(safeIndex + 1).padStart(2, '0')}/{String(slides.length).padStart(2, '0')}
+              </span>
+              {!compact && <span className="truncate max-w-[190px] text-slate-100">{current.label}</span>}
+            </span>
+
+            {!compact && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setLightboxOpen(true);
+                }}
+                aria-label="Expand image view"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#081226]/75 text-white opacity-0 transition-all duration-200 hover:bg-[#1D63FF] hover:border-[#1D63FF] group-hover:opacity-100 focus:opacity-100 backdrop-blur-md"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          {/* Left / Right Controls */}
+          {slides.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={handlePrev}
+                aria-label="Previous slide"
+                className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#081226]/75 text-white opacity-0 transition-all duration-200 hover:bg-[#1D63FF] hover:border-[#1D63FF] group-hover:opacity-100 focus:opacity-100 backdrop-blur-md"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={handleNext}
+                aria-label="Next slide"
+                className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#081226]/75 text-white opacity-0 transition-all duration-200 hover:bg-[#1D63FF] hover:border-[#1D63FF] group-hover:opacity-100 focus:opacity-100 backdrop-blur-md"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </>
+          )}
+
+          {/* Bottom Progress Dots */}
+          {slides.length > 1 && (
+            <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-1.5">
+              {slides.map((slide, idx) => {
+                const isActive = idx === safeIndex;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    aria-label={`View slide ${idx + 1}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setActiveIndex(idx);
+                    }}
+                    className={`h-1.5 rounded-full transition-all duration-200 ${
+                      isActive
+                        ? 'w-5 bg-[#1D63FF] ring-2 ring-white/40'
+                        : 'w-1.5 bg-white/55 hover:bg-white/90'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => setLightboxOpen(true)}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-[#536471] hover:text-[#121212] bg-white border border-[#D5DBE0] hover:border-[#B6C0C7] px-2.5 py-1 rounded-lg transition-colors"
-        >
-          <Maximize2 className="w-3 h-3" />
-          <span>Expand</span>
-        </button>
-      </div>
-
-      {/* Main Carousel Viewport */}
-      <div className="relative bg-white border border-[#D5DBE0] rounded-xl overflow-hidden flex items-center justify-center h-64 sm:h-72 group">
-        <img
-          src={current.url}
-          alt={`${projectTitle} - ${current.label}`}
-          onClick={() => setLightboxOpen(true)}
-          className="w-full h-full object-contain cursor-zoom-in select-none"
-        />
-
-        {total > 1 && (
-          <>
-            <button
-              type="button"
-              onClick={goPrev}
-              aria-label="Previous image"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-200 shadow-sm flex items-center justify-center transition-all"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={goNext}
-              aria-label="Next image"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-white/90 hover:bg-white text-slate-800 border border-slate-200 shadow-sm flex items-center justify-center transition-all"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
-          </>
+        {/* Optional Thumbnail Strip */}
+        {showThumbnails && !compact && slides.length > 1 && (
+          <div className="grid grid-cols-5 gap-2">
+            {slides.map((slide, idx) => {
+              const isActive = idx === safeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  onClick={() => setActiveIndex(idx)}
+                  className={`group/thumb relative overflow-hidden rounded-xl border transition-all duration-200 aspect-[16/10] bg-slate-100 ${
+                    isActive
+                      ? 'border-[#1D63FF] ring-2 ring-[#1D63FF]/25 shadow-sm'
+                      : 'border-slate-200 opacity-75 hover:opacity-100 hover:border-slate-300'
+                  }`}
+                >
+                  <img
+                    src={slide.url}
+                    alt={slide.label}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
 
-      {/* Thumbnail Strip */}
-      {total > 1 && (
-        <div className={`grid grid-cols-2 gap-2 ${total >= 5 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'}`}>
-          {normalizedImages.map((img, idx) => {
-            const isSelected = idx === activeIndex;
-            return (
-              <button
-                key={`${img.slot}-${idx}`}
-                type="button"
-                onClick={() => setActiveIndex(idx)}
-                className={`text-left rounded-lg overflow-hidden border transition-all bg-white ${
-                  isSelected
-                    ? 'border-slate-900 ring-2 ring-slate-900/15 shadow-xs'
-                    : 'border-slate-200 hover:border-slate-300 opacity-80 hover:opacity-100'
-                }`}
-              >
-                <div className="h-16 bg-slate-100 overflow-hidden">
-                  <img
-                    src={img.url}
-                    alt={img.label}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="px-2 py-1 border-t border-slate-100">
-                  <span className={`block text-[10px] truncate ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-600'}`}>
-                    {idx + 1}. {img.label}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Fullscreen Lightbox Modal */}
+      {/* Fullscreen Lightbox */}
       {lightboxOpen && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#050B18]/92 p-4 sm:p-8 backdrop-blur-md"
           onClick={() => setLightboxOpen(false)}
         >
           <div
-            className="relative max-w-5xl w-full bg-white rounded-xl overflow-hidden shadow-2xl border border-slate-700/30"
+            className="relative w-full max-w-5xl rounded-2xl border border-white/10 bg-[#081226] p-3 sm:p-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-              <div className="text-xs">
-                <span className="font-bold text-slate-900">{current.label}</span>
-                <span className="text-slate-400 mx-2">&bull;</span>
-                <span className="text-slate-600">{projectTitle}</span>
-                <span className="text-slate-400 mx-2">&bull;</span>
-                <span className="font-mono text-slate-500">{activeIndex + 1} / {total}</span>
+            <div className="mb-3 flex items-center justify-between gap-4 px-1">
+              <div className="min-w-0">
+                <h4 className="truncate text-sm font-semibold text-white">{projectTitle}</h4>
+                <p className="text-xs text-slate-400">
+                  {current.label} — Slide {safeIndex + 1} of {slides.length}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => setLightboxOpen(false)}
-                className="p-1.5 rounded-md text-slate-500 hover:text-slate-900 hover:bg-slate-200/70 transition-colors"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 hover:bg-white/15 transition-colors"
               >
-                <X className="w-4 h-4" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="relative bg-slate-900 flex items-center justify-center h-[65vh] sm:h-[72vh]">
+            <div className="relative overflow-hidden rounded-xl bg-black aspect-[16/10] flex items-center justify-center">
               <img
                 src={current.url}
                 alt={`${projectTitle} - ${current.label}`}
-                className="max-w-full max-h-full object-contain"
+                className="max-h-[75vh] w-full object-contain"
               />
-              {total > 1 && (
+              {slides.length > 1 && (
                 <>
                   <button
                     type="button"
-                    onClick={goPrev}
-                    className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow flex items-center justify-center"
+                    onClick={handlePrev}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#081226]/80 text-white hover:bg-[#1D63FF] transition-colors"
                   >
-                    <ChevronLeft className="w-5 h-5" />
+                    <ChevronLeft className="h-5 w-5" />
                   </button>
                   <button
                     type="button"
-                    onClick={goNext}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow flex items-center justify-center"
+                    onClick={handleNext}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-[#081226]/80 text-white hover:bg-[#1D63FF] transition-colors"
                   >
-                    <ChevronRight className="w-5 h-5" />
+                    <ChevronRight className="h-5 w-5" />
                   </button>
                 </>
               )}
@@ -198,8 +276,6 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
           </div>
         </div>
       )}
-    </div>
+    </>
   );
-};
-
-export default ProjectImageGallery;
+}

@@ -1,9 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Compass, LogOut, Menu } from 'lucide-react';
+import { Compass, LogOut, GraduationCap } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-export const Navbar = ({ onOpenMenu }) => {
+export const Navbar = () => {
   const { user, isStudent, logout } = useAuth();
 
   const studentProfile = user?.student_profile;
@@ -19,54 +19,52 @@ export const Navbar = ({ onOpenMenu }) => {
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-white/90 backdrop-blur-md border-b border-[#D5DBE0]">
-      <div className="px-4 sm:px-8 h-16 flex items-center justify-between gap-4">
-        {/* Left: Mobile Sidebar Toggle + Clean Text Header (NO Box Logo) */}
-        <div className="flex items-center gap-3 min-w-0">
-          {onOpenMenu && (
-            <button
-              type="button"
-              onClick={onOpenMenu}
-              className="lg:hidden p-2 rounded-xl border border-[#D5DBE0] bg-white text-[#121212]"
-              aria-label="Open menu"
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-          )}
-          <Link to="/" className="min-w-0">
-            <span className="font-display text-sm font-bold tracking-tight text-[#121212] block leading-tight truncate">
-              Project Submission Portal
+    <header className="sticky top-0 z-30 w-full bg-[#081226] border-b border-white/10 text-white">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+        {/* Single Platform Brand */}
+        <Link to="/" className="flex items-center gap-2.5 group">
+          <div className="w-9 h-9 rounded-xl bg-[#1D63FF] flex items-center justify-center text-white shadow-[0_4px_14px_rgba(29,99,255,0.45)] group-hover:scale-105 transition-transform">
+            <GraduationCap className="w-5 h-5" />
+          </div>
+          <div className="leading-tight">
+            <span className="text-sm font-bold tracking-tight text-white block">
+              Campus.
             </span>
-            <span className="text-[11px] text-[#536471] font-medium block truncate">
-              BS-CS 5th Semester &bull; 5A, 5B, 5C
+            <span className="text-[11px] text-slate-400 block">
+              Project Portal
             </span>
-          </Link>
-        </div>
+          </div>
+        </Link>
 
-        {/* Right: Directory Link, User Info, Sign Out */}
+        {/* Right Actions */}
         <div className="flex items-center gap-2.5 sm:gap-3">
-          <Link to="/" className="btn-secondary px-3 py-1.5 text-xs">
-            <Compass className="w-3.5 h-3.5 text-[#536471]" />
-            <span className="hidden sm:inline">Public Directory</span>
-            <span className="sm:hidden">Directory</span>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition-colors"
+          >
+            <Compass className="w-3.5 h-3.5 text-[#3B82F6]" />
+            <span>Explore Projects</span>
           </Link>
 
-          <div className="flex items-center space-x-2.5 pl-2 border-l border-[#D5DBE0]">
-            <div className="w-8 h-8 rounded-full bg-[#EFF3F4] text-[#121212] flex items-center justify-center text-xs font-bold font-mono border border-[#D5DBE0]">
+          <div className="flex items-center gap-2.5 pl-2 border-l border-white/10">
+            <div className="w-8 h-8 rounded-full bg-white/10 text-white flex items-center justify-center text-xs font-bold font-mono border border-white/15">
               {getInitials(user?.name)}
             </div>
             <div className="text-right hidden md:block">
-              <span className="text-xs font-semibold text-[#121212] block leading-tight">
+              <span className="text-xs font-semibold text-white block leading-tight">
                 {user?.name}
               </span>
-              <span className="text-[11px] text-[#536471] font-mono block">
+              <span className="text-[11px] text-slate-400 font-mono block">
                 {roleLabel}
               </span>
             </div>
           </div>
 
-          <button onClick={logout} className="btn-secondary px-3 py-1.5 text-xs">
-            <LogOut className="w-3.5 h-3.5 text-[#536471]" />
+          <button
+            onClick={logout}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-medium text-slate-200 transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5 text-slate-400" />
             <span className="hidden sm:inline">Sign Out</span>
           </button>
         </div>

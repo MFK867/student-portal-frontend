@@ -284,24 +284,24 @@ export const TeacherDashboard = () => {
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bento-card p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
+          <h1 className="text-xl font-extrabold tracking-tight text-[#081226]">
             Admin Evaluation Desk
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Evaluator: <span className="font-semibold text-slate-900">{user?.name}</span> &bull; BS CS 5th Semester (50-Mark Rubric)
+            Evaluator: <span className="font-semibold text-[#081226]">{user?.name}</span> &bull; BS CS 5th Semester (50-Mark Rubric)
           </p>
         </div>
 
         <div className="flex flex-wrap gap-2 text-xs font-medium">
-          <span className="border border-slate-200 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-700 font-semibold">
+          <span className="border border-slate-200 px-3 py-1.5 rounded-xl bg-slate-50 text-[#081226] font-semibold">
             Total: {submissions.length}
           </span>
-          <span className="border border-amber-200 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 font-semibold">
+          <span className="border border-amber-200 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-800 font-semibold">
             Pending: {submissions.filter((s) => !s.evaluation).length}
           </span>
-          <span className="border border-emerald-200 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-semibold">
+          <span className="border border-[#1D63FF]/30 px-3 py-1.5 rounded-xl bg-[#EFF6FF] text-[#1D63FF] font-semibold">
             Graded: {submissions.filter((s) => !!s.evaluation).length}
           </span>
         </div>
@@ -309,12 +309,12 @@ export const TeacherDashboard = () => {
 
       {/* Global Alerts */}
       {error && (
-        <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium shadow-2xs">
+        <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium shadow-sm">
           {error}
         </div>
       )}
       {success && (
-        <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium shadow-2xs">
+        <div className="p-4 rounded-2xl border border-[#1D63FF]/30 bg-[#EFF6FF] text-[#081226] text-xs font-medium shadow-sm">
           {success}
         </div>
       )}
@@ -322,7 +322,7 @@ export const TeacherDashboard = () => {
       {/* Master-Detail Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Submissions List */}
-        <div className="lg:col-span-5 bento-card p-5 space-y-4">
+        <div className="lg:col-span-5 surface-card p-5 space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h2 className="text-sm font-bold text-slate-900">
               Submissions ({filteredSubmissions.length})
@@ -347,7 +347,7 @@ export const TeacherDashboard = () => {
                   onClick={() => setStatusFilter(st)}
                   className={`flex-1 py-1.5 rounded-lg font-medium text-center transition-all ${
                     statusFilter === st
-                      ? 'bg-white text-slate-950 shadow-2xs font-semibold'
+                      ? 'bg-white text-[#081226] shadow-sm font-semibold'
                       : 'text-slate-600 hover:text-slate-950'
                   }`}
                 >
@@ -388,8 +388,8 @@ export const TeacherDashboard = () => {
                     onClick={() => handleSelectSubmission(sub.id)}
                     className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-[#121212] bg-[#121212] text-white shadow-sm'
-                        : 'border-[#D5DBE0] bg-white hover:border-[#B6C0C7] hover:bg-[#EFF3F4]/40 text-[#121212]'
+                        ? 'border-[#081226] bg-[#081226] text-white shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-[#1D63FF]/50 hover:bg-[#F8FAFC] text-[#081226]'
                     }`}
                   >
                     <div className="flex justify-between items-start gap-2">
@@ -411,8 +411,8 @@ export const TeacherDashboard = () => {
                         isSelected
                           ? 'border-slate-700 bg-slate-800 text-slate-200'
                           : sub.evaluation
-                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                            : 'border-amber-200 bg-amber-50 text-amber-700'
+                            ? 'border-[#1D63FF]/30 bg-[#EFF6FF] text-[#1D63FF]'
+                            : 'border-amber-200 bg-amber-50 text-amber-800'
                       }`}>
                         {sub.evaluation ? `${sub.evaluation.total_marks}/50` : 'Pending'}
                       </span>
@@ -443,17 +443,17 @@ export const TeacherDashboard = () => {
         {/* RIGHT COLUMN: Submission Dossier, Status, Files, Funding, & 50-Mark Rubric */}
         <div className="lg:col-span-7 space-y-6">
           {!selectedSubmission ? (
-            <div className="bento-card p-12 text-center text-sm text-slate-500">
+            <div className="surface-card p-12 text-center text-sm text-slate-500">
               Select a project submission from the left panel to review and grade.
             </div>
           ) : loadingDetail ? (
-            <div className="bento-card p-12 text-center text-sm text-slate-500">
+            <div className="surface-card p-12 text-center text-sm text-slate-500">
               Loading submission details...
             </div>
           ) : (
             <div className="space-y-6">
               {/* 1. Submission Overview Card */}
-              <div className="bento-card p-6 space-y-5">
+              <div className="surface-card p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 gap-2">
                   <div>
                     <span className="text-xs font-mono font-medium text-slate-500">
@@ -654,9 +654,9 @@ export const TeacherDashboard = () => {
                           selectedSubmission.srs_document_file.original_filename || `${selectedSubmission.submission_code}_Documentation.pdf`
                         )
                       }
-                      className="btn-secondary px-3.5 py-2 text-xs"
+                      className="btn-outline px-3.5 py-2 text-xs"
                     >
-                      <FileText className="w-3.5 h-3.5 text-slate-500" />
+                      <FileText className="w-3.5 h-3.5 text-[#1D63FF]" />
                       <span>Download Documentation</span>
                     </button>
                   ) : (
@@ -674,9 +674,9 @@ export const TeacherDashboard = () => {
                           selectedSubmission.video_file.original_filename || `${selectedSubmission.submission_code}_Video.mp4`
                         )
                       }
-                      className="btn-secondary px-3.5 py-2 text-xs"
+                      className="btn-outline px-3.5 py-2 text-xs"
                     >
-                      <Download className="w-3.5 h-3.5 text-slate-500" />
+                      <Download className="w-3.5 h-3.5 text-[#1D63FF]" />
                       <span>Download Explanatory Video</span>
                     </button>
                   ) : (
@@ -694,9 +694,9 @@ export const TeacherDashboard = () => {
                           `${selectedSubmission.submission_code}_Code.zip`
                         )
                       }
-                      className="btn-secondary px-3.5 py-2 text-xs"
+                      className="btn-outline px-3.5 py-2 text-xs"
                     >
-                      <FileArchive className="w-3.5 h-3.5 text-slate-500" />
+                      <FileArchive className="w-3.5 h-3.5 text-[#1D63FF]" />
                       <span>Download Code Archive (.zip)</span>
                     </button>
                   ) : (
@@ -708,7 +708,7 @@ export const TeacherDashboard = () => {
               </div>
 
               {/* 2. Project Review Status & Admin Comments */}
-              <div className="bento-card p-6 space-y-4">
+              <div className="surface-card p-6 space-y-4">
                 <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
                   <h3 className="text-sm font-bold text-slate-950">
                     Review Status &amp; Comments
@@ -733,8 +733,8 @@ export const TeacherDashboard = () => {
                         onClick={() => setReviewStatus(st.id)}
                         className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
                           active
-                            ? 'bg-[#121212] text-white border-[#121212] shadow-sm'
-                            : 'bg-white text-[#536471] border-[#D5DBE0] hover:bg-[#EFF3F4]/60'
+                            ? 'bg-[#081226] text-white border-[#081226] shadow-sm'
+                            : 'bg-white text-slate-600 border-slate-200 hover:bg-[#F8FAFC]'
                         }`}
                       >
                         <Icon className="w-3.5 h-3.5" />
@@ -761,16 +761,16 @@ export const TeacherDashboard = () => {
                   type="button"
                   onClick={handleSaveReviewStatus}
                   disabled={savingStatus}
-                  className="btn-primary px-4 py-2 text-xs"
+                  className="btn-electric px-4 py-2 text-xs"
                 >
                   {savingStatus ? 'Updating...' : 'Save Status & Comments'}
                 </button>
               </div>
 
               {/* 3. Title Decision Box */}
-              <div className="bento-card p-6 space-y-3.5">
+              <div className="surface-card p-6 space-y-3.5">
                 <div className="border-b border-slate-100 pb-2.5">
-                  <h3 className="text-sm font-bold text-slate-950">Project Title Decision</h3>
+                  <h3 className="text-sm font-bold text-[#081226]">Project Title Decision</h3>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -781,8 +781,8 @@ export const TeacherDashboard = () => {
                       onClick={() => setTitleDecision(dec)}
                       className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
                         titleDecision === dec
-                          ? 'bg-[#121212] text-white border-[#121212] shadow-sm'
-                          : 'bg-white text-[#536471] border-[#D5DBE0] hover:bg-[#EFF3F4]/60'
+                          ? 'bg-[#081226] text-white border-[#081226] shadow-sm'
+                          : 'bg-white text-slate-600 border-slate-200 hover:bg-[#F8FAFC]'
                       }`}
                     >
                       {dec}
@@ -802,17 +802,17 @@ export const TeacherDashboard = () => {
                   type="button"
                   onClick={handleSaveTitleDecision}
                   disabled={savingTitle}
-                  className="btn-secondary px-4 py-2 text-xs font-semibold"
+                  className="btn-outline px-4 py-2 text-xs font-semibold"
                 >
                   {savingTitle ? 'Saving...' : 'Save Title Decision'}
                 </button>
               </div>
 
               {/* 4. 50-Mark Rubric Evaluation Box */}
-              <div className="bento-card p-6 space-y-4">
+              <div className="surface-card p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-3.5 gap-2">
                   <div>
-                    <h3 className="text-base font-extrabold text-slate-950">
+                    <h3 className="text-base font-extrabold text-[#081226]">
                       50-Mark Rubric Evaluation
                     </h3>
                     <span className="text-xs text-slate-500 mt-0.5 block">
@@ -820,7 +820,7 @@ export const TeacherDashboard = () => {
                     </span>
                   </div>
 
-                  <div className="bg-slate-950 text-white px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex-shrink-0">
+                  <div className="bg-[#081226] text-white px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex-shrink-0">
                     {totalScore} / {maxScore} &bull; {calculateGrade(percentage)} ({percentage.toFixed(1)}%)
                   </div>
                 </div>
@@ -883,7 +883,7 @@ export const TeacherDashboard = () => {
                     type="button"
                     onClick={() => handleSaveEvaluation(false)}
                     disabled={savingEval}
-                    className="btn-secondary flex-1 py-2.5 text-xs font-semibold"
+                    className="btn-outline flex-1 py-2.5 text-xs font-semibold"
                   >
                     Save as Draft
                   </button>
@@ -891,7 +891,7 @@ export const TeacherDashboard = () => {
                     type="button"
                     onClick={() => handleSaveEvaluation(true)}
                     disabled={savingEval}
-                    className="btn-primary flex-1 py-2.5 text-xs"
+                    className="btn-electric flex-1 py-2.5 text-xs"
                   >
                     {savingEval ? 'Publishing...' : 'Submit & Publish Final Grade'}
                   </button>
@@ -905,7 +905,7 @@ export const TeacherDashboard = () => {
       {/* Lightbox Modal for Working Picture or Funding Screenshots */}
       {previewLightbox && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-[#050B18]/85 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={() => setPreviewLightbox(null)}
         >
           <div
@@ -914,13 +914,13 @@ export const TeacherDashboard = () => {
           >
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h4 className="text-sm font-bold text-slate-950 truncate">{previewLightbox.title}</h4>
+                <h4 className="text-sm font-bold text-[#081226] truncate">{previewLightbox.title}</h4>
                 {previewLightbox.link && (
                   <a
                     href={previewLightbox.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs text-blue-700 hover:underline font-mono truncate block"
+                    className="text-xs text-[#1D63FF] hover:underline font-mono truncate block"
                   >
                     {previewLightbox.link}
                   </a>
@@ -929,7 +929,7 @@ export const TeacherDashboard = () => {
               <button
                 type="button"
                 onClick={() => setPreviewLightbox(null)}
-                className="btn-secondary px-3 py-1 text-xs flex-shrink-0"
+                className="btn-outline px-3 py-1 text-xs flex-shrink-0"
               >
                 Close
               </button>
