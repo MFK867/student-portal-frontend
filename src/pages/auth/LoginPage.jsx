@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 export const LoginPage = () => {
@@ -38,83 +39,100 @@ export const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center items-center px-4 py-12">
-      <div className="w-full max-w-md bg-white border border-slate-200 shadow-sm rounded-xl p-8">
-        {/* Header */}
-        <div className="border-b border-slate-100 pb-5 mb-6 text-center">
-          <div className="inline-flex items-center justify-center w-10 h-10 rounded-lg bg-slate-900 text-white font-bold text-sm font-mono mb-3">
-            PP
-          </div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Project Submission Portal</h1>
-          <p className="text-xs text-slate-500 mt-1">Project Submission for BS-CS 5A 5B 5C</p>
+    <div className="min-h-screen studio-grid-bg flex flex-col">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/80">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+          <Link to="/" className="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-slate-950 transition-colors">
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to Project Directory</span>
+          </Link>
+          <Link to="/register" className="btn-secondary px-3.5 py-1.5 text-xs font-semibold">
+            Student Sign Up
+          </Link>
         </div>
+      </header>
 
-        {/* Error Notice */}
-        {error && (
-          <div className="mb-5 p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">
-            {error}
-          </div>
-        )}
-
-        {/* Sign In Form */}
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="e.g. student@tuf.edu.pk or admin email"
-              required
-              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-            />
+      {/* Main Card */}
+      <div className="flex-1 flex flex-col justify-center items-center px-4 py-12">
+        <div className="w-full max-w-md bento-card p-8 sm:p-9">
+          {/* Header */}
+          <div className="border-b border-slate-100 pb-5 mb-6 text-center">
+            <div className="inline-flex items-center justify-center w-11 h-11 rounded-2xl bg-[#0F1115] text-white font-bold text-sm font-mono mb-3 shadow-sm">
+              CS
+            </div>
+            <h1 className="text-xl font-extrabold tracking-tight text-slate-950">Project Submission Portal</h1>
+            <p className="text-xs text-slate-500 mt-1">Project Submission for BS-CS 5A 5B 5C</p>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1.5">
-              Password
-            </label>
-            <input
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              required
-              className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-            />
-          </div>
+          {/* Error Notice */}
+          {error && (
+            <div className="mb-5 p-3.5 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">
+              {error}
+            </div>
+          )}
 
-          <div className="flex items-center justify-between pt-1">
-            <label className="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
+          {/* Sign In Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Email Address
+              </label>
               <input
-                type="checkbox"
-                checked={rememberMe}
-                onChange={(e) => setRememberMe(e.target.checked)}
-                className="rounded border-slate-300 text-slate-900 focus:ring-0"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="e.g. student@tuf.edu.pk or admin email"
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
               />
-              <span>Remember session</span>
-            </label>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Password
+              </label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              <label className="flex items-center space-x-2 text-xs text-slate-600 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  className="rounded border-slate-300 text-slate-900 focus:ring-0"
+                />
+                <span>Remember session</span>
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn-primary w-full py-2.5 text-sm mt-2"
+            >
+              <span>{submitting ? 'Authenticating...' : 'Sign In'}</span>
+              {!submitting && <ArrowRight className="w-4 h-4" />}
+            </button>
+          </form>
+
+          {/* Register footer link */}
+          <div className="border-t border-slate-100 mt-6 pt-4 text-center">
+            <p className="text-xs text-slate-500">
+              Student without an account?{' '}
+              <Link to="/register" className="font-semibold text-slate-900 underline hover:text-slate-700">
+                Sign Up here
+              </Link>
+            </p>
           </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="w-full py-2.5 bg-slate-900 text-white hover:bg-slate-800 disabled:bg-slate-400 text-sm font-medium rounded-lg shadow-sm transition-colors mt-2"
-          >
-            {submitting ? 'Authenticating...' : 'Sign In'}
-          </button>
-        </form>
-
-        {/* Register footer link */}
-        <div className="border-t border-slate-100 mt-6 pt-4 text-center">
-          <p className="text-xs text-slate-500">
-            Student without an account?{' '}
-            <Link to="/register" className="font-semibold text-slate-900 underline hover:text-slate-700">
-              Register here
-            </Link>
-          </p>
         </div>
       </div>
     </div>

@@ -3,11 +3,16 @@ import { ChevronLeft, ChevronRight, Maximize2, X, Image as ImageIcon } from 'luc
 import { resolveImageUrl } from '../services/api';
 
 const DEFAULT_SLOT_LABELS = {
-  title: 'Title Image',
-  explanatory: 'Explanatory Diagram',
-  interface: 'Interface Preview',
-  results: 'Output & Results',
-  workflow: 'Workflow & Testing',
+  slide_1: 'Carousel Image 1',
+  slide_2: 'Carousel Image 2',
+  slide_3: 'Carousel Image 3',
+  slide_4: 'Carousel Image 4',
+  slide_5: 'Carousel Image 5',
+  title: 'Slide 1',
+  explanatory: 'Slide 2',
+  interface: 'Slide 3',
+  results: 'Slide 4',
+  workflow: 'Slide 5',
 };
 
 export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, projectTitle = 'Project' }) => {
@@ -50,7 +55,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
   const goNext = () => setActiveIndex((prev) => (prev + 1) % total);
 
   return (
-    <div className="border border-slate-200 rounded-xl bg-slate-50/70 p-3 sm:p-4 space-y-3">
+    <div className="border border-slate-200/90 rounded-2xl bg-slate-50/70 p-3 sm:p-4 space-y-3">
       {/* Header Bar */}
       <div className="flex items-center justify-between text-xs">
         <div className="flex items-center gap-2">
@@ -65,7 +70,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
         <button
           type="button"
           onClick={() => setLightboxOpen(true)}
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 px-2.5 py-1 rounded-md transition-colors"
+          className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:border-slate-300 px-2.5 py-1 rounded-lg transition-colors shadow-2xs"
         >
           <Maximize2 className="w-3 h-3" />
           <span>Expand</span>
@@ -73,7 +78,7 @@ export const ProjectImageGallery = ({ images = [], fallbackTitleUrl = null, proj
       </div>
 
       {/* Main Carousel Viewport */}
-      <div className="relative bg-slate-900/5 border border-slate-200 rounded-lg overflow-hidden flex items-center justify-center h-64 sm:h-80 group">
+      <div className="relative bg-slate-950/[0.03] border border-slate-200/90 rounded-xl overflow-hidden flex items-center justify-center h-64 sm:h-72 group">
         <img
           src={current.url}
           alt={`${projectTitle} - ${current.label}`}

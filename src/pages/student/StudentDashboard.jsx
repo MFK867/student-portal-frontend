@@ -1,4 +1,22 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Compass,
+  Edit3,
+  Plus,
+  Trash2,
+  Download,
+  ExternalLink,
+  CheckCircle2,
+  Clock,
+  MessageSquare,
+  PlayCircle,
+  Image as ImageIcon,
+  FileText,
+  FileArchive,
+  Award,
+  Upload
+} from 'lucide-react';
 import {
   getMySingleProject,
   createStudentProject,
@@ -7,7 +25,6 @@ import {
   uploadProjectVideo,
   uploadSourceCode,
   uploadTitleImage,
-  getShowcaseProjects,
   getCategories,
   downloadProjectFile,
   resolveImageUrl
@@ -15,68 +32,57 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
-const IMAGE_SLOTS = [
-  {
-    slot: 'title',
-    label: 'Title Image',
-    hint: 'Main cover visual or banner representing your project.'
-  },
-  {
-    slot: 'explanatory',
-    label: 'Explanatory Diagram',
-    hint: 'System architecture, workflow, ER diagram, or block diagram.'
-  },
-  {
-    slot: 'interface',
-    label: 'Interface Preview',
-    hint: 'Screenshot of your app interface, dashboard, or prototype.'
-  },
-  {
-    slot: 'results',
-    label: 'Output & Results',
-    hint: 'Working output screen, evaluation metrics, or execution demo.'
-  },
-  {
-    slot: 'workflow',
-    label: 'Workflow & Testing',
-    hint: 'Additional screenshot showing core functionality, backend flow, or test output.'
-  }
+const CAROUSEL_SLOTS = [
+  { slot: 'slide_1', legacySlot: 'title', label: 'Carousel Image 1' },
+  { slot: 'slide_2', legacySlot: 'explanatory', label: 'Carousel Image 2' },
+  { slot: 'slide_3', legacySlot: 'interface', label: 'Carousel Image 3' },
+  { slot: 'slide_4', legacySlot: 'results', label: 'Carousel Image 4' },
+  { slot: 'slide_5', legacySlot: 'workflow', label: 'Carousel Image 5' },
 ];
 
-const EMPTY_IMAGES = {
-  title: '',
-  explanatory: '',
-  interface: '',
-  results: '',
-  workflow: ''
+const EMPTY_CAROUSEL_URLS = {
+  slide_1: '',
+  slide_2: '',
+  slide_3: '',
+  slide_4: '',
+  slide_5: '',
 };
 
-const EMPTY_IMAGE_FILES = {
-  title: null,
-  explanatory: null,
-  interface: null,
-  results: null,
-  workflow: null
+const EMPTY_CAROUSEL_FILES = {
+  slide_1: null,
+  slide_2: null,
+  slide_3: null,
+  slide_4: null,
+  slide_5: null,
 };
 
-const createEmptyFundings = () =>
-  Array.from({ length: 5 }, () => ({
-    organization_name: '',
-    application_url: '',
-    screenshot_url: '',
-    screenshotFile: null
-  }));
+const createEmptyFundingRow = () => ({
+  organization_name: '',
+  application_url: '',
+  screenshot_url: '',
+  screenshotFile: null,
+});
+
+const getReviewBadgeClass = (status) => {
+  const s = (status || 'Submitted').toLowerCase();
+  if (s === 'comments') {
+    return 'bg-blue-50 text-blue-700 border-blue-200';
+  }
+  if (s === 'in-review' || s === 'under review') {
+    return 'bg-amber-50 text-amber-700 border-amber-200';
+  }
+  return 'bg-slate-100 text-slate-700 border-slate-200';
+};
 
 export const StudentDashboard = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('my-project'); // 'my-project' or 'all-projects'
 
   // My Project State
   const [project, setProject] = useState(null);
   const [loadingProject, setLoadingProject] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
 
-  // Form State (for both create and edit)
+  // Form State
   const [formData, setFormData] = useState({
     project_title: '',
     short_description: '',
@@ -88,38 +94,37 @@ export const StudentDashboard = () => {
     project_type: 'Semester Project',
     academic_session: 'Fall 2026',
     custom_technologies: '',
-    members: []
+    members: [],
   });
+
+  // Media Uploads
+  const [workingImageFile, setWorkingImageFile] = useState(null);
+  const [workingImageUrl, setWorkingImageUrl] = useState('');
+  const [carouselFiles, setCarouselFiles] = useState({ ...EMPTY_CAROUSEL_FILES });
+  const [carouselUrls, setCarouselUrls] = useState({ ...EMPTY_CAROUSEL_URLS });
 
   const [documentFile, setDocumentFile] = useState(null);
   const [videoFile, setVideoFile] = useState(null);
   const [videoDuration, setVideoDuration] = useState(null);
   const [videoCheckError, setVideoCheckError] = useState('');
   const [codeFile, setCodeFile] = useState(null);
-  const [imageFiles, setImageFiles] = useState({ ...EMPTY_IMAGE_FILES });
-  const [imageUrls, setImageUrls] = useState({ ...EMPTY_IMAGES });
-  const [fundings, setFundings] = useState(createEmptyFundings);
 
-  // Auxiliary data
+  // Dynamic Funding Entries (1 to 5; preserves existing entries!)
+  const [fundings, setFundings] = useState([createEmptyFundingRow()]);
+
+  // Categories
   const [categories, setCategories] = useState([]);
 
-  // All Projects Directory State
-  const [showcaseProjects, setShowcaseProjects] = useState([]);
-  const [loadingShowcase, setLoadingShowcase] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedSection, setSelectedSection] = useState('');
-
-  // UI status
+  // UI Feedback
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // Load Initial Data
   const loadInitialData = async () => {
     try {
       const [projRes, catRes] = await Promise.all([
         getMySingleProject(),
-        getCategories()
+        getCategories(),
       ]);
 
       const myProj = projRes.data;
@@ -137,45 +142,53 @@ export const StudentDashboard = () => {
           category_id: myProj.category_id || (catRes.data?.[0]?.id || ''),
           project_type: myProj.project_type || 'Semester Project',
           academic_session: myProj.academic_session || 'Fall 2026',
-          custom_technologies: myProj.technologies?.map(t => t.name).join(', ') || '',
-          members: (myProj.team_members || []).filter(m => m.member_role !== 'Leader').map(m => ({
-            student_name: m.student_name,
-            student_id_number: m.student_id_number,
-            student_email: m.student_email || '',
-            member_role: 'Member'
-          }))
+          custom_technologies: myProj.technologies?.map((t) => t.name).join(', ') || '',
+          members: (myProj.team_members || [])
+            .filter((m) => m.member_role !== 'Leader')
+            .map((m) => ({
+              student_name: m.student_name,
+              student_id_number: m.student_id_number,
+              student_email: m.student_email || '',
+              member_role: 'Member',
+            })),
         });
 
-        const loadedImgs = { ...EMPTY_IMAGES };
+        setWorkingImageUrl(myProj.working_image_url || '');
+
+        const loadedCarousel = { ...EMPTY_CAROUSEL_URLS };
         if (Array.isArray(myProj.project_images) && myProj.project_images.length > 0) {
-          myProj.project_images.forEach((img) => {
-            if (img.slot && Object.prototype.hasOwnProperty.call(loadedImgs, img.slot)) {
-              loadedImgs[img.slot] = img.url || '';
+          myProj.project_images.forEach((img, idx) => {
+            const matchedSlot = CAROUSEL_SLOTS.find(
+              (s) => s.slot === img.slot || s.legacySlot === img.slot
+            );
+            const targetKey = matchedSlot ? matchedSlot.slot : `slide_${idx + 1}`;
+            if (Object.prototype.hasOwnProperty.call(loadedCarousel, targetKey) && img.url) {
+              loadedCarousel[targetKey] = img.url;
             }
           });
         }
-        if (!loadedImgs.title && myProj.title_image_url) {
-          loadedImgs.title = myProj.title_image_url;
+        if (!loadedCarousel.slide_1 && myProj.title_image_url) {
+          loadedCarousel.slide_1 = myProj.title_image_url;
         }
-        setImageUrls(loadedImgs);
+        setCarouselUrls(loadedCarousel);
 
-        const loadedFundings = createEmptyFundings();
-        if (Array.isArray(myProj.project_fundings)) {
-          myProj.project_fundings.slice(0, 5).forEach((f, idx) => {
-            loadedFundings[idx] = {
+        if (Array.isArray(myProj.project_fundings) && myProj.project_fundings.length > 0) {
+          setFundings(
+            myProj.project_fundings.map((f) => ({
               organization_name: f.organization_name || '',
               application_url: f.application_url || '',
               screenshot_url: f.screenshot_url || '',
-              screenshotFile: null
-            };
-          });
+              screenshotFile: null,
+            }))
+          );
+        } else {
+          setFundings([createEmptyFundingRow()]);
         }
-        setFundings(loadedFundings);
       } else if (catRes.data && catRes.data.length > 0) {
-        setFormData(prev => ({ ...prev, category_id: catRes.data[0].id }));
+        setFormData((prev) => ({ ...prev, category_id: catRes.data[0].id }));
       }
     } catch (err) {
-      console.error("Error loading student project:", err);
+      console.error('Error loading student project:', err);
     } finally {
       setLoadingProject(false);
     }
@@ -185,60 +198,70 @@ export const StudentDashboard = () => {
     loadInitialData();
   }, []);
 
-  // Load Showcase Projects when switching to Directory tab
-  useEffect(() => {
-    if (activeTab === 'all-projects') {
-      loadShowcase();
-    }
-  }, [activeTab, searchQuery, selectedSection]);
-
-  const loadShowcase = async () => {
-    setLoadingShowcase(true);
-    try {
-      const params = { sort: 'section_asc' };
-      if (searchQuery.trim()) params.search = searchQuery.trim();
-      if (selectedSection) params.section = selectedSection;
-      const res = await getShowcaseProjects(params);
-      setShowcaseProjects(res.data || []);
-    } catch (err) {
-      console.error("Failed to load showcase projects:", err);
-    } finally {
-      setLoadingShowcase(false);
-    }
-  };
-
-  // Add / Remove Team Members (Max 2 members + 1 lead = 3 students total)
+  // Team member handlers
   const handleAddMember = () => {
     if (formData.members.length >= 2) {
       setError('A project team can have at most 3 students (1 student lead + up to 2 team members).');
       return;
     }
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       members: [
         ...prev.members,
-        { student_name: '', student_id_number: '', student_email: '', member_role: 'Member' }
-      ]
+        { student_name: '', student_id_number: '', student_email: '', member_role: 'Member' },
+      ],
     }));
   };
 
   const handleRemoveMember = (index) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      members: prev.members.filter((_, i) => i !== index)
+      members: prev.members.filter((_, i) => i !== index),
     }));
   };
 
   const handleMemberChange = (index, field, value) => {
     const updated = [...formData.members];
     updated[index][field] = value;
-    setFormData(prev => ({ ...prev, members: updated }));
+    setFormData((prev) => ({ ...prev, members: updated }));
+  };
+
+  // Funding handlers (up to 5)
+  const handleAddFunding = () => {
+    if (fundings.length >= 5) {
+      setError('You can add up to 5 funding applications.');
+      return;
+    }
+    setFundings((prev) => [...prev, createEmptyFundingRow()]);
+  };
+
+  const handleRemoveFunding = (index) => {
+    if (fundings.length <= 1) return;
+    setFundings((prev) => prev.filter((_, i) => i !== index));
   };
 
   const handleFundingChange = (index, field, value) => {
-    setFundings((prev) => prev.map((item, i) => (i === index ? { ...item, [field]: value } : item)));
+    setFundings((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, [field]: value } : item))
+    );
   };
 
+  // Batch upload helper for 5 carousel images
+  const handleBatchCarouselSelect = (e) => {
+    const files = Array.from(e.target.files || []).slice(0, 5);
+    if (files.length === 0) return;
+
+    setCarouselFiles((prev) => {
+      const next = { ...prev };
+      files.forEach((f, idx) => {
+        const key = CAROUSEL_SLOTS[idx]?.slot;
+        if (key) next[key] = f;
+      });
+      return next;
+    });
+  };
+
+  // Video duration check (Target 2-3 min; enforce min 90s so 1.5-3 min videos are accepted cleanly)
   const handleVideoSelect = (e) => {
     const file = e.target.files[0] || null;
     setVideoCheckError('');
@@ -260,7 +283,7 @@ export const StudentDashboard = () => {
         setVideoFile(null);
         setVideoDuration(null);
         setVideoCheckError(
-          `Project video must be at least 1.5 minutes (90 seconds) long. Selected video is ${Math.round(dur || 0)} seconds.`
+          `Explanatory video must be 2–3 minutes (minimum 90 seconds). Selected video is ${Math.round(dur || 0)} seconds.`
         );
         e.target.value = '';
       } else {
@@ -281,19 +304,18 @@ export const StudentDashboard = () => {
     videoEl.src = objectUrl;
   };
 
-  // Form Submission (Create or Edit)
+  // Form Submit
   const handleSubmitProject = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
 
-    // Form validation
     if (!formData.project_title.trim()) {
       setError('Project title is required.');
       return;
     }
     if (!formData.short_description.trim()) {
-      setError('Short summary is required.');
+      setError('Project abstract is required.');
       return;
     }
     if (!formData.problem_statement.trim()) {
@@ -305,7 +327,6 @@ export const StudentDashboard = () => {
       return;
     }
 
-    // Validate member roll numbers
     const rollRegex = /^\d{4}-[A-Za-z]{2,5}-[A-Za-z]{2,5}-\d{2,5}$/;
     for (let i = 0; i < formData.members.length; i++) {
       const m = formData.members[i];
@@ -314,56 +335,75 @@ export const StudentDashboard = () => {
         return;
       }
       if (!rollRegex.test(m.student_id_number.trim())) {
-        setError(`Team member #${i + 1} roll number (${m.student_id_number}) must start with year (e.g. 2023-BS-AI-011).`);
+        setError(`Team member #${i + 1} roll number (${m.student_id_number}) must follow YYYY-DEGREE-MAJOR-ROLL.`);
         return;
       }
     }
 
-    // Validate all 5 required project images (existing URL or new file)
-    const missingSlots = IMAGE_SLOTS.filter((s) => !imageUrls[s.slot] && !imageFiles[s.slot]);
-    if (missingSlots.length > 0) {
-      setError(`Please upload all 5 project images. Missing: ${missingSlots.map((s) => s.label).join(', ')}.`);
+    // Require 1 Project Working Picture
+    if (!workingImageUrl && !workingImageFile) {
+      setError('Please upload 1 Project Working Picture showing your application in action.');
       return;
     }
 
-    // Validate minimum 1.5 minute video requirement
+    // Require all 5 Carousel Images
+    const missingSlides = CAROUSEL_SLOTS.filter((s) => !carouselUrls[s.slot] && !carouselFiles[s.slot]);
+    if (missingSlides.length > 0) {
+      setError(`Please upload all 5 Carousel Images. Missing: ${missingSlides.map((s) => s.label).join(', ')}.`);
+      return;
+    }
+
+    // Video check
     if (videoCheckError) {
       setError(videoCheckError);
       return;
     }
     if (!project?.video_file && !videoFile) {
-      setError('Please upload a project demonstration video (minimum 1.5 minutes / 90 seconds).');
+      setError('Please upload a 2–3 minute explanatory video.');
       return;
     }
 
-    // Validate all 5 funding applications (name, URL, screenshot)
-    for (let i = 0; i < 5; i++) {
+    // Validate Funding Entries
+    for (let i = 0; i < fundings.length; i++) {
       const f = fundings[i];
       if (!f.organization_name.trim()) {
-        setError(`Funding Application #${i + 1}: Please enter the organization or grant name.`);
+        setError(`Funding #${i + 1}: Organization / grant name is required.`);
         return;
       }
-      const rawUrl = f.application_url.trim();
-      if (!/^https?:\/\/.+/i.test(rawUrl)) {
-        setError(`Funding Application #${i + 1}: Please enter a valid link starting with http:// or https://.`);
+      if (!/^https?:\/\/.+/i.test(f.application_url.trim())) {
+        setError(`Funding #${i + 1}: Application link must start with http:// or https://.`);
         return;
       }
       if (!f.screenshot_url && !f.screenshotFile) {
-        setError(`Funding Application #${i + 1}: Please attach a proof screenshot.`);
+        setError(`Funding #${i + 1}: Proof screenshot is required.`);
         return;
       }
     }
 
     setSubmitting(true);
     try {
-      // 1. Upload any newly selected gallery images (up to 5 slots)
-      const finalImageUrls = { ...imageUrls };
-      for (const slotDef of IMAGE_SLOTS) {
-        const fileObj = imageFiles[slotDef.slot];
+      // 1. Upload Working Picture if newly selected
+      let finalWorkingImgUrl = workingImageUrl;
+      if (workingImageFile) {
+        try {
+          const wRes = await uploadTitleImage(workingImageFile);
+          finalWorkingImgUrl = wRes.data.url;
+        } catch (wErr) {
+          const detail = wErr.response?.data?.detail || wErr.message || 'Working picture upload failed';
+          setError(`Failed to upload Project Working Picture: ${detail}`);
+          setSubmitting(false);
+          return;
+        }
+      }
+
+      // 2. Upload 5 Carousel Images
+      const finalCarouselUrls = { ...carouselUrls };
+      for (const slotDef of CAROUSEL_SLOTS) {
+        const fileObj = carouselFiles[slotDef.slot];
         if (fileObj) {
           try {
             const imgRes = await uploadTitleImage(fileObj);
-            finalImageUrls[slotDef.slot] = imgRes.data.url;
+            finalCarouselUrls[slotDef.slot] = imgRes.data.url;
           } catch (imgErr) {
             const detail = imgErr.response?.data?.detail || imgErr.message || 'Image upload failed';
             setError(`Failed to upload ${slotDef.label}: ${detail}`);
@@ -373,9 +413,9 @@ export const StudentDashboard = () => {
         }
       }
 
-      // 1b. Upload any newly selected funding screenshots (5 entries)
+      // 3. Upload Funding Screenshots
       const finalFundings = [];
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < fundings.length; i++) {
         const item = fundings[i];
         let shotUrl = item.screenshot_url;
         if (item.screenshotFile) {
@@ -392,19 +432,18 @@ export const StudentDashboard = () => {
         finalFundings.push({
           organization_name: item.organization_name.trim(),
           application_url: item.application_url.trim(),
-          screenshot_url: shotUrl
+          screenshot_url: shotUrl,
         });
       }
 
-      const projectImagesPayload = IMAGE_SLOTS.map((slotDef) => ({
+      const projectImagesPayload = CAROUSEL_SLOTS.map((slotDef) => ({
         slot: slotDef.slot,
         label: slotDef.label,
-        url: finalImageUrls[slotDef.slot]
+        url: finalCarouselUrls[slotDef.slot],
       })).filter((item) => Boolean(item.url));
 
-      // Parse custom technologies
       const customTechList = formData.custom_technologies
-        ? formData.custom_technologies.split(',').map(s => s.trim()).filter(Boolean)
+        ? formData.custom_technologies.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
 
       const payload = {
@@ -418,75 +457,69 @@ export const StudentDashboard = () => {
         project_type: formData.project_type,
         academic_session: formData.academic_session,
         custom_technologies: customTechList,
-        title_image_url: finalImageUrls.title || null,
+        title_image_url: finalCarouselUrls.slide_1 || finalWorkingImgUrl || null,
+        working_image_url: finalWorkingImgUrl || null,
         project_images: projectImagesPayload,
         project_fundings: finalFundings,
-        members: formData.members.map(m => ({
+        members: formData.members.map((m) => ({
           student_name: m.student_name.trim(),
           student_id_number: m.student_id_number.trim().toUpperCase(),
           student_email: m.student_email.trim() || null,
-          member_role: 'Member'
-        }))
+          member_role: 'Member',
+        })),
       };
 
-      setImageUrls(finalImageUrls);
-      setImageFiles({ ...EMPTY_IMAGE_FILES });
+      setWorkingImageUrl(finalWorkingImgUrl);
+      setWorkingImageFile(null);
+      setCarouselUrls(finalCarouselUrls);
+      setCarouselFiles({ ...EMPTY_CAROUSEL_FILES });
       setFundings(finalFundings.map((f) => ({ ...f, screenshotFile: null })));
 
       let currentProjectId;
       if (project) {
-        // Edit existing project
         const res = await updateStudentProject(project.id, payload);
         currentProjectId = project.id;
         setProject(res.data);
         setIsEditing(false);
-        setSuccess('Project details updated successfully.');
+        setSuccess('Project updated successfully.');
       } else {
-        // Create new project
         const res = await createStudentProject(payload);
         currentProjectId = res.data.id;
         setProject(res.data);
-        setSuccess('Project created and registered successfully.');
+        setSuccess('Project submitted successfully.');
       }
 
-      // 2. Upload Project Document if selected
       if (documentFile && currentProjectId) {
         try {
           await uploadSrsDocument(currentProjectId, documentFile);
           setDocumentFile(null);
         } catch (docErr) {
-          console.error("Project Document Upload failed:", docErr);
-          const detail = docErr.response?.data?.detail || docErr.message || 'Project document upload failed';
-          setError(prev => (prev ? prev + ' ' : '') + `Note: Project document upload failed (${detail}).`);
+          const detail = docErr.response?.data?.detail || docErr.message || 'Documentation upload failed';
+          setError((prev) => (prev ? prev + ' ' : '') + `Note: Documentation upload failed (${detail}).`);
         }
       }
 
-      // 3. Upload Project Video if selected
       if (videoFile && currentProjectId) {
         try {
           await uploadProjectVideo(currentProjectId, videoFile);
           setVideoFile(null);
           setVideoDuration(null);
         } catch (vidErr) {
-          console.error("Video Upload failed:", vidErr);
-          const detail = vidErr.response?.data?.detail || vidErr.message || 'Project video upload failed';
-          setError(prev => (prev ? prev + ' ' : '') + `Note: Project video upload failed (${detail}).`);
+          const detail = vidErr.response?.data?.detail || vidErr.message || 'Video upload failed';
+          setError((prev) => (prev ? prev + ' ' : '') + `Note: Explanatory video upload failed (${detail}).`);
         }
       }
 
-      // 4. Upload Code ZIP if selected
       if (codeFile && currentProjectId) {
         try {
           await uploadSourceCode(currentProjectId, codeFile);
           setCodeFile(null);
         } catch (codeErr) {
-          console.error("Code Upload failed:", codeErr);
           const detail = codeErr.response?.data?.detail || codeErr.message || 'Source code upload failed';
-          setError(prev => (prev ? prev + ' ' : '') + `Note: Source code ZIP upload failed (${detail}).`);
+          setError((prev) => (prev ? prev + ' ' : '') + `Note: Source code ZIP upload failed (${detail}).`);
         }
       }
 
-      // Refresh project data
       const refreshed = await getMySingleProject();
       setProject(refreshed.data);
     } catch (err) {
@@ -498,793 +531,876 @@ export const StudentDashboard = () => {
   };
 
   if (loadingProject) {
-    return <div className="p-12 text-center text-sm text-slate-500">Loading student workspace...</div>;
+    return (
+      <div className="bento-card p-12 text-center text-xs font-mono text-slate-500">
+        Loading student workspace...
+      </div>
+    );
   }
 
   const studentProfile = user?.student_profile;
 
   return (
     <div className="space-y-6">
-      {/* Top Banner & Switcher Tabs */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+      {/* Top Studio Header */}
+      <div className="bento-card p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="space-y-1">
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
             Student Project Workspace
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Student: <span className="font-semibold text-slate-800">{user?.name}</span> ({studentProfile?.student_id || 'Student ID'}) &bull; BS Computer Science (5th Semester) &bull; Section <span className="font-semibold text-slate-800">{studentProfile?.section || '5A'}</span>
+          <p className="text-xs text-slate-500">
+            <span className="font-semibold text-slate-900">{user?.name}</span> &bull;{' '}
+            <span className="font-mono">{studentProfile?.student_id || 'Student ID'}</span> &bull;{' '}
+            Section <span className="font-semibold text-slate-900">{studentProfile?.section || '5A'}</span>
+            {studentProfile?.cgpa !== null && studentProfile?.cgpa !== undefined && (
+              <> &bull; CGPA <span className="font-mono font-semibold text-slate-900">{Number(studentProfile.cgpa).toFixed(2)}</span></>
+            )}
           </p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200">
-          <button
-            type="button"
-            onClick={() => setActiveTab('my-project')}
-            className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              activeTab === 'my-project'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            My Project
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('all-projects')}
-            className={`px-4 py-1.5 text-xs font-semibold rounded-md transition-all ${
-              activeTab === 'all-projects'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Project Directory
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Link to="/" className="btn-secondary px-3.5 py-2 text-xs">
+            <Compass className="w-3.5 h-3.5 text-slate-500" />
+            <span>View Public Directory</span>
+          </Link>
+
+          {project && !isEditing && !project.is_locked && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="btn-primary px-4 py-2 text-xs"
+            >
+              <Edit3 className="w-3.5 h-3.5" />
+              <span>Edit Project</span>
+            </button>
+          )}
         </div>
       </div>
 
       {/* Global Alerts */}
       {error && (
-        <div className="p-3.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">
+        <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium shadow-2xs">
           {error}
         </div>
       )}
       {success && (
-        <div className="p-3.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
+        <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium shadow-2xs">
           {success}
         </div>
       )}
 
-      {/* ==================== TAB 1: MY PROJECT ==================== */}
-      {activeTab === 'my-project' && (
-        <div>
-          {/* STATE A: Student already has a project and is NOT currently editing */}
-          {project && !isEditing ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
-              {/* Header Row */}
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-5 gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-mono font-medium text-slate-500 uppercase tracking-wide">
-                      {project.submission_code}
-                    </span>
-                    <span className="text-slate-300">&bull;</span>
-                    <span className="text-xs font-medium text-slate-600">
-                      {project.academic_session}
-                    </span>
-                  </div>
-                  <h2 className="text-xl font-bold tracking-tight text-slate-900 mt-1">
-                    {project.project_title}
-                  </h2>
-                  <div className="flex flex-wrap gap-2 text-xs text-slate-500 mt-1.5">
-                    <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-700 font-medium">
-                      {project.category?.name || 'General Category'}
-                    </span>
-                    <span className="bg-slate-100 px-2 py-0.5 rounded text-slate-700 font-medium">
-                      {project.project_type}
-                    </span>
-                  </div>
-                </div>
+      {/* STATE A: View Existing Project */}
+      {project && !isEditing ? (
+        <div className="bento-card p-6 sm:p-8 space-y-7">
+          {/* Header Row with Status */}
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-5 gap-4">
+            <div>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <span className="font-mono font-semibold text-slate-500">
+                  {project.submission_code}
+                </span>
+                <span className="text-slate-300">&bull;</span>
+                <span className="text-slate-600 font-medium">{project.academic_session}</span>
+                <span className="text-slate-300">&bull;</span>
+                <span className="bg-slate-100 px-2.5 py-0.5 rounded-full text-slate-700 font-medium">
+                  {project.category?.name || 'BS CS'}
+                </span>
+              </div>
+              <h2 className="text-2xl font-extrabold tracking-tight text-slate-950 mt-1.5">
+                {project.project_title}
+              </h2>
+            </div>
 
-                <div className="flex items-center gap-3">
-                  <span className="px-3 py-1 text-xs font-medium rounded-full bg-amber-50 text-amber-700 border border-amber-200">
-                    {project.review?.review_status || 'Submitted'}
+            <div className="flex items-center gap-2.5 flex-shrink-0">
+              <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-full border ${getReviewBadgeClass(project.review?.review_status)}`}>
+                {project.review?.review_status === 'Comments' ? (
+                  <MessageSquare className="w-3.5 h-3.5" />
+                ) : project.review?.review_status === 'In-Review' ? (
+                  <Clock className="w-3.5 h-3.5" />
+                ) : (
+                  <CheckCircle2 className="w-3.5 h-3.5" />
+                )}
+                <span>Status: {project.review?.review_status || 'Submitted'}</span>
+              </span>
+            </div>
+          </div>
+
+          {/* Admin Comments Box */}
+          {project.review?.teacher_comments && (
+            <div className="rounded-2xl border border-blue-200/80 bg-blue-50/70 p-4 sm:p-5 space-y-1.5">
+              <div className="flex items-center gap-2 text-xs font-bold text-blue-950 uppercase tracking-wider">
+                <MessageSquare className="w-4 h-4 text-blue-700" />
+                <span>Admin Review Comments</span>
+              </div>
+              <p className="text-sm text-blue-950/90 leading-relaxed whitespace-pre-line">
+                {project.review.teacher_comments}
+              </p>
+            </div>
+          )}
+
+          {/* Evaluation Result (50-Mark Rubric) */}
+          {project.evaluation && (
+            <div className="rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-5 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-emerald-200/70 pb-3">
+                <div className="flex items-center gap-2">
+                  <Award className="w-4 h-4 text-emerald-700" />
+                  <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider">
+                    Final Evaluation Result
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(true)}
-                    className="px-3.5 py-1.5 text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 rounded-md shadow-sm transition-colors"
-                  >
-                    Edit Project
-                  </button>
                 </div>
+                <span className="text-sm font-extrabold text-emerald-950 font-mono">
+                  {project.evaluation.total_marks} / 50 Marks ({project.evaluation.percentage?.toFixed(1)}%) &bull; Grade: {project.evaluation.overall_grade}
+                </span>
               </div>
 
-              {/* Evaluation / Grade Banner (If graded by teacher) */}
-              {project.evaluation && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50/70 p-4">
-                  <div className="flex justify-between items-center border-b border-blue-200/80 pb-2 mb-2">
-                    <span className="text-xs font-bold text-blue-900 uppercase tracking-wide">
-                      Faculty Evaluation Result
-                    </span>
-                    <span className="text-xs font-bold text-blue-900">
-                      Score: {project.evaluation.total_marks} / 100 ({project.evaluation.percentage?.toFixed(1)}%) &bull; Grade: {project.evaluation.overall_grade}
-                    </span>
-                  </div>
-                  <p className="text-xs text-blue-900/90 leading-relaxed">
-                    <span className="font-semibold">Evaluator Comments:</span> {project.evaluation.overall_feedback || 'No written comments.'}
-                  </p>
+              {project.evaluation.scores && project.evaluation.scores.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {project.evaluation.scores.map((sc) => (
+                    <div key={sc.criteria_id} className="bg-white/90 border border-emerald-200/70 rounded-xl p-3">
+                      <span className="text-[11px] font-semibold text-slate-600 block truncate">
+                        {sc.criteria_name}
+                      </span>
+                      <span className="text-sm font-bold font-mono text-slate-950 mt-0.5 block">
+                        {sc.obtained_marks} / {sc.maximum_marks}
+                      </span>
+                    </div>
+                  ))}
                 </div>
               )}
 
-              {/* Project Image Gallery / Carousel (4 Images) */}
+              <p className="text-xs text-emerald-950/90 leading-relaxed">
+                <span className="font-semibold">Evaluator Remarks:</span> {project.evaluation.overall_feedback || 'No written comments.'}
+              </p>
+            </div>
+          )}
+
+          {/* Visual Showcase: 5 Carousel Images & Explanatory Video */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div className="lg:col-span-7 space-y-2">
+              <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                5 Carousel Images
+              </h3>
               <ProjectImageGallery
                 images={project.project_images}
                 fallbackTitleUrl={project.title_image_url}
                 projectTitle={project.project_title}
               />
+            </div>
 
-              {/* Project Body */}
-              <div className="space-y-5">
-                <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Summary / Abstract</h3>
-                  <p className="text-sm text-slate-800 leading-relaxed">{project.short_description}</p>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Problem Statement</h3>
-                  <p className="text-sm text-slate-800 leading-relaxed">{project.problem_statement}</p>
-                </div>
-
-                <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Objectives</h3>
-                  <p className="text-sm text-slate-800 whitespace-pre-line leading-relaxed">{project.objectives}</p>
-                </div>
-
-                {/* Technologies */}
-                <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2">Tools &amp; Technologies</h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {project.technologies?.map((tech, idx) => (
-                      <span key={idx} className="border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-50 rounded-md">
-                        {tech.name}
-                      </span>
-                    ))}
-                    {(!project.technologies || project.technologies.length === 0) && (
-                      <span className="text-xs text-slate-400 italic">None specified</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Team Members */}
-                <div>
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2">Team Members (Max 3)</h3>
-                  <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 overflow-hidden">
-                    {/* Lead */}
-                    <div className="p-3 bg-slate-50 flex justify-between items-center text-xs">
-                      <div>
-                        <span className="font-semibold text-slate-900">{user?.name}</span>
-                        <span className="text-slate-500 font-mono ml-2">({studentProfile?.student_id || 'Student ID'})</span>
-                      </div>
-                      <span className="bg-slate-200 text-slate-800 font-semibold px-2 py-0.5 rounded text-[11px]">Leader (You)</span>
-                    </div>
-
-                    {/* Other Members */}
-                    {(project.team_members || [])
-                      .filter(m => m.member_role !== 'Leader')
-                      .map((member, idx) => (
-                        <div key={idx} className="p-3 bg-white flex justify-between items-center text-xs">
-                          <div>
-                            <span className="font-semibold text-slate-900">{member.student_name}</span>
-                            <span className="text-slate-500 font-mono ml-2">({member.student_id_number})</span>
-                            {member.student_email && (
-                              <span className="text-slate-400 font-mono ml-2">&bull; {member.student_email}</span>
-                            )}
-                          </div>
-                          <span className="text-slate-500 text-[11px] font-medium">Member</span>
-                        </div>
-                      ))}
-                  </div>
-                </div>
-
-                {/* Funding Applications Summary */}
-                {project.project_fundings && project.project_fundings.length > 0 && (
-                  <div className="border-t border-slate-100 pt-5">
-                    <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">
-                      Funding Applications ({project.project_fundings.length})
-                    </h3>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {project.project_fundings.map((f, idx) => (
-                        <div key={f.id || idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50/70 space-y-2 text-xs">
-                          <div className="font-semibold text-slate-900">
-                            {idx + 1}. {f.organization_name}
-                          </div>
-                          <a
-                            href={f.application_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="block text-[11px] text-blue-700 hover:underline truncate font-mono"
-                          >
-                            {f.application_url}
-                          </a>
-                          {f.screenshot_url && (
-                            <a
-                              href={resolveImageUrl(f.screenshot_url)}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="block h-24 rounded-md overflow-hidden border border-slate-200 bg-white"
-                            >
-                              <img
-                                src={resolveImageUrl(f.screenshot_url)}
-                                alt={`${f.organization_name} proof`}
-                                className="w-full h-full object-contain"
-                              />
-                            </a>
-                          )}
-                        </div>
-                      ))}
-                    </div>
+            <div className="lg:col-span-5 space-y-4">
+              {/* Working Project Picture (1 image) */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                  Project Working Picture
+                </h3>
+                {project.working_image_url ? (
+                  <a
+                    href={resolveImageUrl(project.working_image_url)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block border border-slate-200/90 rounded-2xl overflow-hidden bg-slate-50 h-44 hover:border-slate-300 transition-colors"
+                  >
+                    <img
+                      src={resolveImageUrl(project.working_image_url)}
+                      alt="Project Working Picture"
+                      className="w-full h-full object-contain"
+                    />
+                  </a>
+                ) : (
+                  <div className="border border-dashed border-slate-200 rounded-2xl h-32 flex items-center justify-center text-xs text-slate-400">
+                    No working picture uploaded
                   </div>
                 )}
+              </div>
 
-                {/* Documents, Video & Code Files */}
-                <div className="border-t border-slate-100 pt-5">
-                  <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">Attached Files</h3>
-                  <div className="flex flex-wrap gap-3">
-                    {project.srs_document_file ? (
-                      <button
-                        type="button"
-                        onClick={() => downloadProjectFile(project.srs_document_file.id, `${project.submission_code}_Document.pdf`)}
-                        className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
-                      >
-                        Download Project Document
-                      </button>
-                    ) : (
-                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Document attached</span>
-                    )}
-
-                    {project.video_file ? (
-                      <button
-                        type="button"
-                        onClick={() => downloadProjectFile(project.video_file.id, project.video_file.original_filename || `${project.submission_code}_Video.mp4`)}
-                        className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
-                      >
-                        Download Project Video
-                      </button>
-                    ) : (
-                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Video attached</span>
-                    )}
-
-                    {project.code_archive_file ? (
-                      <button
-                        type="button"
-                        onClick={() => downloadProjectFile(project.code_archive_file.id, `${project.submission_code}_Code.zip`)}
-                        className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
-                      >
-                        Download Code Archive (.zip)
-                      </button>
-                    ) : (
-                      <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Code ZIP attached</span>
-                    )}
+              {/* Explanatory Video */}
+              <div className="space-y-2">
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider">
+                  Explanatory Video (2&ndash;3 min)
+                </h3>
+                {project.video_url ? (
+                  <div className="rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 aspect-video">
+                    <video
+                      controls
+                      preload="metadata"
+                      playsInline
+                      className="w-full h-full object-contain"
+                      src={resolveImageUrl(project.video_url)}
+                    />
                   </div>
-                </div>
+                ) : (
+                  <div className="border border-dashed border-slate-200 rounded-2xl h-32 flex items-center justify-center text-xs text-slate-400">
+                    No explanatory video uploaded
+                  </div>
+                )}
               </div>
             </div>
-          ) : (
-            /* STATE B: Project Submission Form (Create OR Edit mode) */
-            <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm">
-              {/* Form Header */}
-              <div className="flex justify-between items-center border-b border-slate-100 pb-5 mb-6">
-                <div>
-                  <h2 className="text-xl font-bold tracking-tight text-slate-900">
-                    {project ? 'Edit Project Details' : 'Submit Project'}
-                  </h2>
-                  <p className="text-xs text-slate-500 mt-1">
-                    {project
-                      ? 'Update your submission information, tools, or files.'
-                      : 'Each student is allowed strictly one project submission.'}
-                  </p>
-                </div>
+          </div>
 
-                <div className="flex gap-2">
-                  {project && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditing(false)}
-                      className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium px-3.5 py-1.5 rounded-md shadow-2xs transition-colors"
-                    >
-                      Cancel Edit
-                    </button>
+          {/* Abstract, Problem Statement, Objectives */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-slate-100 pt-6">
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Abstract</h3>
+                <p className="text-sm text-slate-800 leading-relaxed">{project.short_description}</p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Problem Statement</h3>
+                <p className="text-sm text-slate-800 leading-relaxed">{project.problem_statement}</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Objectives</h3>
+                <p className="text-sm text-slate-800 whitespace-pre-line leading-relaxed">{project.objectives}</p>
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2">Tools &amp; Technologies</h3>
+                <div className="flex flex-wrap gap-1.5">
+                  {project.technologies?.map((tech, idx) => (
+                    <span key={idx} className="border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 bg-slate-50 rounded-lg">
+                      {tech.name}
+                    </span>
+                  ))}
+                  {(!project.technologies || project.technologies.length === 0) && (
+                    <span className="text-xs text-slate-400 italic">None specified</span>
                   )}
                 </div>
               </div>
+            </div>
+          </div>
 
-              {/* Form Inputs */}
-              <form onSubmit={handleSubmitProject} className="space-y-5">
-                {/* Title */}
+          {/* Team Members */}
+          <div className="border-t border-slate-100 pt-6">
+            <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2.5">Team Members (Max 3)</h3>
+            <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
+              <div className="p-3.5 bg-slate-50/80 flex justify-between items-center text-xs">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Project Title *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.project_title}
-                    onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
-                    placeholder="e.g. Autonomous Edge AI Surveillance & Anomaly Detection"
-                    required
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+                  <span className="font-semibold text-slate-900">{user?.name}</span>
+                  <span className="text-slate-500 font-mono ml-2">({studentProfile?.student_id || 'Student ID'})</span>
+                </div>
+                <span className="bg-slate-900 text-white font-semibold px-2.5 py-0.5 rounded-full text-[10px]">Leader</span>
+              </div>
+              {(project.team_members || [])
+                .filter((m) => m.member_role !== 'Leader')
+                .map((member, idx) => (
+                  <div key={idx} className="p-3.5 bg-white flex justify-between items-center text-xs">
+                    <div>
+                      <span className="font-semibold text-slate-900">{member.student_name}</span>
+                      <span className="text-slate-500 font-mono ml-2">({member.student_id_number})</span>
+                      {member.student_email && (
+                        <span className="text-slate-400 font-mono ml-2">&bull; {member.student_email}</span>
+                      )}
+                    </div>
+                    <span className="text-slate-500 text-[11px] font-medium">Member</span>
+                  </div>
+                ))}
+            </div>
+          </div>
+
+          {/* Funding Applications */}
+          <div className="border-t border-slate-100 pt-6">
+            <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">
+              Funding Applications ({project.project_fundings?.length || 0})
+            </h3>
+            {project.project_fundings && project.project_fundings.length > 0 ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {project.project_fundings.map((f, idx) => (
+                  <div key={f.id || idx} className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2 text-xs">
+                    <div className="font-semibold text-slate-900">
+                      {idx + 1}. {f.organization_name}
+                    </div>
+                    <a
+                      href={f.application_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-[11px] text-blue-700 hover:underline max-w-full truncate font-mono"
+                    >
+                      <span className="truncate">{f.application_url}</span>
+                      <ExternalLink className="w-3 h-3 flex-shrink-0" />
+                    </a>
+                    {f.screenshot_url && (
+                      <a
+                        href={resolveImageUrl(f.screenshot_url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block h-24 rounded-lg overflow-hidden border border-slate-200 bg-white"
+                      >
+                        <img
+                          src={resolveImageUrl(f.screenshot_url)}
+                          alt={`${f.organization_name} screenshot`}
+                          className="w-full h-full object-contain"
+                        />
+                      </a>
+                    )}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <span className="text-xs text-slate-400">No funding entries added yet.</span>
+            )}
+          </div>
+
+          {/* Attached Files */}
+          <div className="border-t border-slate-100 pt-6">
+            <h3 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-3">Submitted Deliverables</h3>
+            <div className="flex flex-wrap gap-3">
+              {project.srs_document_file ? (
+                <button
+                  type="button"
+                  onClick={() => downloadProjectFile(project.srs_document_file.id, project.srs_document_file.original_filename || `${project.submission_code}_Documentation.pdf`)}
+                  className="btn-secondary px-3.5 py-2 text-xs"
+                >
+                  <FileText className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Download Documentation</span>
+                </button>
+              ) : (
+                <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">No Documentation attached</span>
+              )}
+
+              {project.video_file ? (
+                <button
+                  type="button"
+                  onClick={() => downloadProjectFile(project.video_file.id, project.video_file.original_filename || `${project.submission_code}_Video.mp4`)}
+                  className="btn-secondary px-3.5 py-2 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Download Explanatory Video</span>
+                </button>
+              ) : (
+                <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">No Video attached</span>
+              )}
+
+              {project.code_archive_file ? (
+                <button
+                  type="button"
+                  onClick={() => downloadProjectFile(project.code_archive_file.id, `${project.submission_code}_Code.zip`)}
+                  className="btn-secondary px-3.5 py-2 text-xs"
+                >
+                  <FileArchive className="w-3.5 h-3.5 text-slate-500" />
+                  <span>Download Code ZIP</span>
+                </button>
+              ) : (
+                <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">No Code ZIP attached</span>
+              )}
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* STATE B: Create / Edit Project Submission Form */
+        <div className="bento-card p-6 sm:p-8">
+          <div className="flex justify-between items-center border-b border-slate-100 pb-5 mb-6">
+            <div>
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-950">
+                {project ? 'Edit Project Submission' : 'Submit Semester Project'}
+              </h2>
+              <p className="text-xs text-slate-500 mt-1">
+                BS Computer Science (5th Semester) &bull; Upload 1 working picture, 5 carousel images, 2&ndash;3 min video, documentation, source ZIP, and funding details.
+              </p>
+            </div>
+
+            {project && (
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className="btn-secondary px-3.5 py-1.5 text-xs"
+              >
+                Cancel Edit
+              </button>
+            )}
+          </div>
+
+          <form onSubmit={handleSubmitProject} className="space-y-6">
+            {/* Title */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Project Title *
+              </label>
+              <input
+                type="text"
+                value={formData.project_title}
+                onChange={(e) => setFormData({ ...formData, project_title: e.target.value })}
+                placeholder="e.g. Autonomous Edge AI Surveillance & Anomaly Detection"
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+              />
+            </div>
+
+            {/* Category & Session */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Domain Category *
+                </label>
+                <select
+                  value={formData.category_id}
+                  onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
+                  required
+                  className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+                >
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>{cat.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Academic Session *
+                </label>
+                <select
+                  value={formData.academic_session}
+                  onChange={(e) => setFormData({ ...formData, academic_session: e.target.value })}
+                  required
+                  className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+                >
+                  <option value="Fall 2026">Fall 2026</option>
+                  <option value="Spring 2026">Spring 2026</option>
+                  <option value="Fall 2025">Fall 2025</option>
+                </select>
+              </div>
+            </div>
+
+            {/* 1. Project Working Picture (ONLY ONE IMAGE) */}
+            <div className="border border-slate-200/90 rounded-2xl p-5 bg-slate-50/60 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider flex items-center gap-1.5">
+                    <ImageIcon className="w-3.5 h-3.5" />
+                    <span>Project Working Picture (1 Image) *</span>
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Upload one clear screenshot or photo showing your working project for evaluation.
+                  </p>
+                </div>
+                <span className={`text-[10px] font-semibold px-2.5 py-0.5 rounded-full border ${
+                  workingImageFile
+                    ? 'bg-blue-50 text-blue-700 border-blue-200'
+                    : workingImageUrl
+                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                      : 'bg-amber-50 text-amber-700 border-amber-200'
+                }`}>
+                  {workingImageFile ? 'New Selected' : workingImageUrl ? 'Uploaded' : 'Required'}
+                </span>
+              </div>
+
+              {(workingImageFile || workingImageUrl) && (
+                <div className="h-44 w-full max-w-md rounded-xl overflow-hidden border border-slate-200 bg-white">
+                  <img
+                    src={workingImageFile ? URL.createObjectURL(workingImageFile) : resolveImageUrl(workingImageUrl)}
+                    alt="Project Working Picture preview"
+                    className="w-full h-full object-contain"
                   />
                 </div>
+              )}
 
-                {/* Category & Session */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Domain Category *
-                    </label>
-                    <select
-                      value={formData.category_id}
-                      onChange={(e) => setFormData({ ...formData, category_id: e.target.value })}
-                      required
-                      className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-                    >
-                      {categories.map((cat) => (
-                        <option key={cat.id} value={cat.id}>{cat.name}</option>
-                      ))}
-                    </select>
-                  </div>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={(e) => setWorkingImageFile(e.target.files[0] || null)}
+                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-slate-200 file:text-xs file:font-medium file:bg-slate-50"
+              />
+            </div>
 
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Academic Session *
-                    </label>
-                    <select
-                      value={formData.academic_session}
-                      onChange={(e) => setFormData({ ...formData, academic_session: e.target.value })}
-                      required
-                      className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-                    >
-                      <option value="Fall 2026">Fall 2026</option>
-                      <option value="Spring 2026">Spring 2026</option>
-                      <option value="Fall 2025">Fall 2025</option>
-                    </select>
-                  </div>
+            {/* 2. 5 Carousel Images */}
+            <div className="border border-slate-200/90 rounded-2xl p-5 bg-slate-50/60 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
+                    5 Carousel Images (Shown on Public Directory) *
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Select all 5 images at once or upload them individually for slides 1&ndash;5.
+                  </p>
                 </div>
 
-                {/* 5 Project Gallery Images */}
-                <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60 space-y-3.5">
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
-                      Project Gallery Images (5 Required) *
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      Upload 5 visual slides for your project carousel: Title Image, Explanatory Diagram, Interface Preview, Output &amp; Results, and Workflow &amp; Testing.
-                    </p>
+                <label className="btn-secondary px-3 py-1.5 text-xs cursor-pointer flex-shrink-0">
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>Select 5 Images at Once</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/png,image/jpeg,image/webp,image/gif"
+                    onChange={handleBatchCarouselSelect}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                {CAROUSEL_SLOTS.map((slotDef, idx) => {
+                  const existingUrl = carouselUrls[slotDef.slot];
+                  const selectedFile = carouselFiles[slotDef.slot];
+                  const previewSrc = selectedFile
+                    ? URL.createObjectURL(selectedFile)
+                    : existingUrl
+                      ? resolveImageUrl(existingUrl)
+                      : null;
+
+                  return (
+                    <div key={slotDef.slot} className="border border-slate-200 rounded-xl p-3 bg-white space-y-2 shadow-2xs">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11px] font-bold text-slate-800">Slide {idx + 1} *</span>
+                        <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full border ${
+                          selectedFile
+                            ? 'bg-blue-50 text-blue-700 border-blue-200'
+                            : existingUrl
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                        }`}>
+                          {selectedFile ? 'New' : existingUrl ? 'Saved' : 'Req'}
+                        </span>
+                      </div>
+
+                      {previewSrc ? (
+                        <div className="h-24 w-full rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
+                          <img src={previewSrc} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+                        </div>
+                      ) : (
+                        <div className="h-24 w-full rounded-lg border border-dashed border-slate-200 bg-slate-50 flex items-center justify-center text-[10px] text-slate-400">
+                          No Image
+                        </div>
+                      )}
+
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp,image/gif"
+                        onChange={(e) => {
+                          const file = e.target.files[0] || null;
+                          setCarouselFiles((prev) => ({ ...prev, [slotDef.slot]: file }));
+                        }}
+                        className="w-full text-[10px] text-slate-600 file:mr-1.5 file:py-1 file:px-2 file:rounded-md file:border file:border-slate-200 file:text-[10px] file:bg-slate-50"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Abstract, Problem Statement, Objectives */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Abstract / Short Summary *
+              </label>
+              <textarea
+                rows={3}
+                value={formData.short_description}
+                onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
+                placeholder="Brief 2-3 sentence overview of the project objectives and implementation."
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Problem Statement *
+              </label>
+              <textarea
+                rows={3}
+                value={formData.problem_statement}
+                onChange={(e) => setFormData({ ...formData, problem_statement: e.target.value })}
+                placeholder="Describe the exact problem or challenge this project addresses."
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Objectives *
+              </label>
+              <textarea
+                rows={3}
+                value={formData.objectives}
+                onChange={(e) => setFormData({ ...formData, objectives: e.target.value })}
+                placeholder="1. Design system architecture&#10;2. Implement core features"
+                required
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Tools &amp; Technologies (Comma-separated)
+              </label>
+              <input
+                type="text"
+                value={formData.custom_technologies}
+                onChange={(e) => setFormData({ ...formData, custom_technologies: e.target.value })}
+                placeholder="e.g. React, PHP, MySQL, Tailwind CSS, Python"
+                className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
+              />
+            </div>
+
+            {/* Team Members */}
+            <div className="border border-slate-200/90 rounded-2xl p-5 bg-slate-50/60">
+              <div className="flex justify-between items-center mb-3">
+                <div>
+                  <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
+                    Team Members (Max 3 Students Total)
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Lead: <span className="font-semibold text-slate-800">{user?.name}</span> ({studentProfile?.student_id || 'Your ID'})
+                  </p>
+                </div>
+
+                {formData.members.length < 2 && (
+                  <button
+                    type="button"
+                    onClick={handleAddMember}
+                    className="btn-secondary px-3 py-1.5 text-xs"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Member</span>
+                  </button>
+                )}
+              </div>
+
+              {formData.members.map((member, index) => (
+                <div key={index} className="border border-slate-200 rounded-xl p-3.5 bg-white mb-2.5 space-y-2 shadow-2xs">
+                  <div className="flex justify-between items-center">
+                    <span className="text-xs font-semibold text-slate-700">Team Member #{index + 1}</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveMember(index)}
+                      className="text-xs text-rose-600 hover:text-rose-700 font-medium"
+                    >
+                      Remove
+                    </button>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {IMAGE_SLOTS.map((slotDef, idx) => {
-                      const existingUrl = imageUrls[slotDef.slot];
-                      const selectedFile = imageFiles[slotDef.slot];
-                      const previewSrc = selectedFile
-                        ? URL.createObjectURL(selectedFile)
-                        : existingUrl
-                          ? resolveImageUrl(existingUrl)
-                          : null;
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Name *</label>
+                      <input
+                        type="text"
+                        value={member.student_name}
+                        onChange={(e) => handleMemberChange(index, 'student_name', e.target.value)}
+                        placeholder="Student Name"
+                        required
+                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Roll No (Year first) *</label>
+                      <input
+                        type="text"
+                        value={member.student_id_number}
+                        onChange={(e) => handleMemberChange(index, 'student_id_number', e.target.value)}
+                        placeholder="2024-BS-CS-011"
+                        required
+                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">Institutional Email</label>
+                      <input
+                        type="email"
+                        value={member.student_email}
+                        onChange={(e) => handleMemberChange(index, 'student_email', e.target.value)}
+                        placeholder="student@tuf.edu.pk"
+                        className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs"
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-                      return (
-                        <div key={slotDef.slot} className="border border-slate-200 rounded-lg p-3.5 bg-white space-y-2 shadow-2xs">
-                          <div className="flex items-center justify-between">
-                            <label className="text-xs font-semibold text-slate-800">
-                              {idx + 1}. {slotDef.label} *
-                            </label>
-                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                              selectedFile
-                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                : existingUrl
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}>
-                              {selectedFile ? 'New Selected' : existingUrl ? 'Uploaded' : 'Required'}
-                            </span>
-                          </div>
+            {/* Funding Applications (Name, Link, Screenshot — preserves existing, allows 1-5) */}
+            <div className="border border-slate-200/90 rounded-2xl p-5 bg-slate-50/60 space-y-3.5">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-bold uppercase text-slate-800 tracking-wider">
+                    Funding Applications (Name, Link &amp; Screenshot) *
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Add each funding program/grant where you applied along with its URL and proof screenshot (up to 5).
+                  </p>
+                </div>
+                {fundings.length < 5 && (
+                  <button
+                    type="button"
+                    onClick={handleAddFunding}
+                    className="btn-secondary px-3 py-1.5 text-xs flex-shrink-0"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Funding ({fundings.length}/5)</span>
+                  </button>
+                )}
+              </div>
 
-                          <p className="text-[11px] text-slate-500 leading-snug">{slotDef.hint}</p>
+              <div className="space-y-3">
+                {fundings.map((f, index) => {
+                  const previewSrc = f.screenshotFile
+                    ? URL.createObjectURL(f.screenshotFile)
+                    : f.screenshot_url
+                      ? resolveImageUrl(f.screenshot_url)
+                      : null;
 
-                          {previewSrc && (
-                            <div className="h-28 w-full rounded-md overflow-hidden border border-slate-200 bg-slate-100">
-                              <img
-                                src={previewSrc}
-                                alt={slotDef.label}
-                                className="w-full h-full object-contain"
-                              />
-                            </div>
+                  return (
+                    <div key={index} className="border border-slate-200 rounded-xl p-4 bg-white space-y-3 shadow-2xs">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-slate-800">
+                          Funding #{index + 1} *
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
+                            f.screenshotFile
+                              ? 'bg-blue-50 text-blue-700 border-blue-200'
+                              : f.screenshot_url
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-amber-50 text-amber-700 border-amber-200'
+                          }`}>
+                            {f.screenshotFile ? 'New Screenshot' : f.screenshot_url ? 'Screenshot Saved' : 'Screenshot Req'}
+                          </span>
+                          {fundings.length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveFunding(index)}
+                              className="p-1 text-rose-600 hover:bg-rose-50 rounded-md"
+                              title="Remove funding entry"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           )}
+                        </div>
+                      </div>
 
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                            Funding Name *
+                          </label>
+                          <input
+                            type="text"
+                            value={f.organization_name}
+                            onChange={(e) => handleFundingChange(index, 'organization_name', e.target.value)}
+                            placeholder="e.g. Ignite Tech Fund"
+                            required
+                            className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                            Application Link (URL) *
+                          </label>
+                          <input
+                            type="url"
+                            value={f.application_url}
+                            onChange={(e) => handleFundingChange(index, 'application_url', e.target.value)}
+                            placeholder="https://..."
+                            required
+                            className="w-full px-2.5 py-2 border border-slate-200 rounded-lg text-xs font-mono"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                            Proof Screenshot *
+                          </label>
                           <input
                             type="file"
                             accept="image/png,image/jpeg,image/webp,image/gif"
                             onChange={(e) => {
                               const file = e.target.files[0] || null;
-                              setImageFiles((prev) => ({ ...prev, [slotDef.slot]: file }));
+                              handleFundingChange(index, 'screenshotFile', file);
                             }}
-                            className="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-md text-xs text-slate-700 focus:outline-none file:mr-2.5 file:py-1 file:px-2 file:rounded file:border file:border-slate-300 file:text-[11px] file:font-medium file:bg-white"
+                            className="w-full px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-[11px] text-slate-700 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border file:border-slate-200 file:text-[11px] file:bg-white"
                           />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Short Description */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Short Summary / Abstract *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={formData.short_description}
-                    onChange={(e) => setFormData({ ...formData, short_description: e.target.value })}
-                    placeholder="Brief 2-3 sentence overview of the project objectives and implementation."
-                    required
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors leading-relaxed"
-                  />
-                </div>
-
-                {/* Problem Statement */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Problem Statement *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={formData.problem_statement}
-                    onChange={(e) => setFormData({ ...formData, problem_statement: e.target.value })}
-                    placeholder="Describe the exact problem or challenge this project addresses."
-                    required
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors leading-relaxed"
-                  />
-                </div>
-
-                {/* Objectives */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Objectives *
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={formData.objectives}
-                    onChange={(e) => setFormData({ ...formData, objectives: e.target.value })}
-                    placeholder="1. Design system architecture&#10;2. Benchmark model latency"
-                    required
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors leading-relaxed"
-                  />
-                </div>
-
-                {/* Tools and Technologies */}
-                <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Tools &amp; Technologies (Comma-separated) *
-                  </label>
-                  <input
-                    type="text"
-                    value={formData.custom_technologies}
-                    onChange={(e) => setFormData({ ...formData, custom_technologies: e.target.value })}
-                    placeholder="e.g. React, FastAPI, MySQL, Tailwind CSS, PyTorch"
-                    className="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-1">Enter technologies separated by commas.</p>
-                </div>
-
-                {/* Team Members Section (Max 3 students total) */}
-                <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60">
-                  <div className="flex justify-between items-center mb-3">
-                    <div>
-                      <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
-                        Team Members (Max 3 Students Total)
-                      </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">
-                        Lead: <span className="font-semibold text-slate-800">{user?.name}</span> ({studentProfile?.student_id || 'Your ID'})
-                      </p>
-                    </div>
-
-                    {formData.members.length < 2 && (
-                      <button
-                        type="button"
-                        onClick={handleAddMember}
-                        className="border border-slate-300 bg-white hover:bg-slate-50 text-slate-800 px-3 py-1.5 text-xs font-medium rounded-md shadow-2xs transition-colors"
-                      >
-                        + Add Member
-                      </button>
-                    )}
-                  </div>
-
-                  {formData.members.map((member, index) => (
-                    <div key={index} className="border border-slate-200 rounded-lg p-3.5 bg-white mb-2.5 space-y-2 shadow-2xs">
-                      <div className="flex justify-between items-center">
-                        <span className="text-xs font-semibold text-slate-700">Team Member #{index + 1}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveMember(index)}
-                          className="text-xs text-rose-600 hover:text-rose-700 font-medium"
-                        >
-                          Remove
-                        </button>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-600 mb-1">Name *</label>
-                          <input
-                            type="text"
-                            value={member.student_name}
-                            onChange={(e) => handleMemberChange(index, 'student_name', e.target.value)}
-                            placeholder="Student Name"
-                            required
-                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-600 mb-1">Roll No (Year first) *</label>
-                          <input
-                            type="text"
-                            value={member.student_id_number}
-                            onChange={(e) => handleMemberChange(index, 'student_id_number', e.target.value)}
-                            placeholder="2023-BS-AI-011"
-                            required
-                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-medium text-slate-600 mb-1">Institutional Email</label>
-                          <input
-                            type="email"
-                            value={member.student_email}
-                            onChange={(e) => handleMemberChange(index, 'student_email', e.target.value)}
-                            placeholder="student@tuf.edu.pk"
-                            className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
-                          />
+                          {previewSrc && (
+                            <div className="mt-2 h-16 w-full rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+                              <img
+                                src={previewSrc}
+                                alt={`Funding #${index + 1} preview`}
+                                className="w-full h-full object-contain"
+                              />
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
-                  ))}
-                </div>
-
-                {/* Funding Applications (5 Required) */}
-                <div className="border border-slate-200 rounded-xl p-5 bg-slate-50/60 space-y-3.5">
-                  <div>
-                    <h3 className="text-xs font-semibold uppercase text-slate-800 tracking-wider">
-                      Funding Applications (5 Required) *
-                    </h3>
-                    <p className="text-xs text-slate-500 mt-0.5">
-                      List 5 funding programs, grants, or competitions where you applied for this project along with their application link and proof screenshot.
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    {fundings.map((f, index) => {
-                      const previewSrc = f.screenshotFile
-                        ? URL.createObjectURL(f.screenshotFile)
-                        : f.screenshot_url
-                          ? resolveImageUrl(f.screenshot_url)
-                          : null;
-
-                      return (
-                        <div key={index} className="border border-slate-200 rounded-lg p-3.5 bg-white space-y-2.5 shadow-2xs">
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-semibold text-slate-800">
-                              Funding Application #{index + 1} *
-                            </span>
-                            <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${
-                              f.screenshotFile
-                                ? 'bg-blue-50 text-blue-700 border-blue-200'
-                                : f.screenshot_url
-                                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                  : 'bg-amber-50 text-amber-700 border-amber-200'
-                            }`}>
-                              {f.screenshotFile ? 'New Screenshot Selected' : f.screenshot_url ? 'Screenshot Uploaded' : 'Screenshot Required'}
-                            </span>
-                          </div>
-
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-start">
-                            <div>
-                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                Funding / Grant Name *
-                              </label>
-                              <input
-                                type="text"
-                                value={f.organization_name}
-                                onChange={(e) => handleFundingChange(index, 'organization_name', e.target.value)}
-                                placeholder="e.g. Ignite National Tech Fund"
-                                required
-                                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                Application Link (URL) *
-                              </label>
-                              <input
-                                type="url"
-                                value={f.application_url}
-                                onChange={(e) => handleFundingChange(index, 'application_url', e.target.value)}
-                                placeholder="https://..."
-                                required
-                                className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono"
-                              />
-                            </div>
-
-                            <div>
-                              <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                                Application Proof Screenshot *
-                              </label>
-                              <input
-                                type="file"
-                                accept="image/png,image/jpeg,image/webp,image/gif"
-                                onChange={(e) => {
-                                  const file = e.target.files[0] || null;
-                                  handleFundingChange(index, 'screenshotFile', file);
-                                }}
-                                className="w-full px-2 py-1 bg-slate-50 border border-slate-300 rounded-md text-[11px] text-slate-700 file:mr-2 file:py-0.5 file:px-2 file:rounded file:border file:border-slate-300 file:text-[11px] file:bg-white"
-                              />
-                              {previewSrc && (
-                                <div className="mt-2 h-16 w-full rounded border border-slate-200 bg-slate-50 overflow-hidden">
-                                  <img
-                                    src={previewSrc}
-                                    alt={`Funding #${index + 1} preview`}
-                                    className="w-full h-full object-contain"
-                                  />
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* File Uploads (Project Document, Project Video >= 1.5 min, & Code ZIP) */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border border-slate-200 rounded-xl p-5 bg-slate-50/60">
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Project Document (.pdf, .docx, max 100MB) {project ? '(Optional to replace)' : ''}
-                    </label>
-                    <input
-                      type="file"
-                      accept=".pdf,.docx,.doc"
-                      onChange={(e) => setDocumentFile(e.target.files[0] || null)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-slate-50"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Project Video * (Min 1.5 min / 90s, .mp4/.webm/.mov) {project?.video_file ? '(Optional to replace)' : ''}
-                    </label>
-                    <input
-                      type="file"
-                      accept="video/mp4,video/webm,video/quicktime,video/*"
-                      onChange={handleVideoSelect}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-slate-50"
-                    />
-                    {videoDuration !== null && (
-                      <p className="text-[11px] text-emerald-700 font-medium mt-1">
-                        Verified duration: {Math.floor(videoDuration / 60)}m {videoDuration % 60}s (meets 1.5 min minimum)
-                      </p>
-                    )}
-                    {videoCheckError && (
-                      <p className="text-[11px] text-rose-600 font-medium mt-1">
-                        {videoCheckError}
-                      </p>
-                    )}
-                    {!videoFile && project?.video_file && (
-                      <p className="text-[11px] text-slate-500 mt-1 truncate">
-                        Current: {project.video_file.original_filename}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                      Source Code Archive (.zip, max 500MB) {project ? '(Optional to replace)' : ''}
-                    </label>
-                    <input
-                      type="file"
-                      accept=".zip"
-                      onChange={(e) => setCodeFile(e.target.files[0] || null)}
-                      className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none file:mr-3 file:py-1 file:px-2.5 file:rounded file:border file:border-slate-300 file:text-xs file:font-medium file:bg-slate-50"
-                    />
-                  </div>
-                </div>
-
-                {/* Submit Action */}
-                <div className="pt-2">
-                  <button
-                    type="submit"
-                    disabled={submitting}
-                    className="w-full py-3 bg-slate-900 text-white hover:bg-slate-800 disabled:bg-slate-400 text-sm font-semibold rounded-lg shadow-sm transition-colors"
-                  >
-                    {submitting ? 'Saving Project Details...' : (project ? 'Save Project Changes' : 'Submit Project')}
-                  </button>
-                </div>
-              </form>
+                  );
+                })}
+              </div>
             </div>
-          )}
-        </div>
-      )}
 
-      {/* ==================== TAB 2: BS CS 5TH SEMESTER PROJECT DIRECTORY ==================== */}
-      {activeTab === 'all-projects' && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 shadow-sm space-y-6">
-          <div className="border-b border-slate-100 pb-4">
-            <h2 className="text-xl font-bold tracking-tight text-slate-900">
-              Project Directory
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              BS Computer Science (5th Semester) &bull; Semester Project Submissions for Sections 5A, 5B, and 5C.
-            </p>
-          </div>
+            {/* Deliverables: Documentation, 2-3 Min Explanatory Video, Source Code ZIP */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border border-slate-200/90 rounded-2xl p-5 bg-slate-50/60">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Project Documentation (.pdf, .docx) {project?.srs_document_file ? '(Optional to replace)' : ''}
+                </label>
+                <input
+                  type="file"
+                  accept=".pdf,.docx,.doc"
+                  onChange={(e) => setDocumentFile(e.target.files[0] || null)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-slate-200 file:text-xs file:font-medium file:bg-slate-50"
+                />
+                {!documentFile && project?.srs_document_file && (
+                  <p className="text-[11px] text-emerald-700 font-medium mt-1 truncate">
+                    Saved: {project.srs_document_file.original_filename}
+                  </p>
+                )}
+              </div>
 
-          {/* Search & Section Filter */}
-          <div className="flex flex-col sm:flex-row gap-3">
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by title, student name, roll number, section..."
-              className="flex-1 px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-            />
-            <select
-              value={selectedSection}
-              onChange={(e) => setSelectedSection(e.target.value)}
-              className="px-3.5 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
-            >
-              <option value="">All Sections (5A, 5B, 5C)</option>
-              <option value="5A">Section 5A</option>
-              <option value="5B">Section 5B</option>
-              <option value="5C">Section 5C</option>
-            </select>
-          </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Explanatory Video (2&ndash;3 min) * {project?.video_file ? '(Optional to replace)' : ''}
+                </label>
+                <input
+                  type="file"
+                  accept="video/mp4,video/webm,video/quicktime,video/*"
+                  onChange={handleVideoSelect}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-slate-200 file:text-xs file:font-medium file:bg-slate-50"
+                />
+                {videoDuration !== null && (
+                  <p className="text-[11px] text-emerald-700 font-medium mt-1 flex items-center gap-1">
+                    <PlayCircle className="w-3.5 h-3.5" />
+                    <span>Duration: {Math.floor(videoDuration / 60)}m {videoDuration % 60}s (target: 2&ndash;3 min)</span>
+                  </p>
+                )}
+                {videoCheckError && (
+                  <p className="text-[11px] text-rose-600 font-medium mt-1">{videoCheckError}</p>
+                )}
+                {!videoFile && project?.video_file && (
+                  <p className="text-[11px] text-emerald-700 font-medium mt-1 truncate">
+                    Saved: {project.video_file.original_filename}
+                  </p>
+                )}
+              </div>
 
-          {/* Projects List (Title, Student Name, 5-Image Carousel, Abstract only) */}
-          {loadingShowcase ? (
-            <div className="py-12 text-center text-sm text-slate-500">Loading project directory...</div>
-          ) : showcaseProjects.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500 border border-dashed border-slate-200 rounded-xl bg-slate-50">
-              No projects found in the directory.
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Source Code Archive (.zip) {project?.code_archive_file ? '(Optional to replace)' : ''}
+                </label>
+                <input
+                  type="file"
+                  accept=".zip"
+                  onChange={(e) => setCodeFile(e.target.files[0] || null)}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 file:mr-3 file:py-1 file:px-2.5 file:rounded-lg file:border file:border-slate-200 file:text-xs file:font-medium file:bg-slate-50"
+                />
+                {!codeFile && project?.code_archive_file && (
+                  <p className="text-[11px] text-emerald-700 font-medium mt-1 truncate">
+                    Saved: {project.code_archive_file.original_filename}
+                  </p>
+                )}
+              </div>
             </div>
-          ) : (
-            <div className="space-y-6">
-              {showcaseProjects.map((p) => (
-                <div
-                  key={p.id}
-                  className="bg-white border border-slate-200 rounded-xl p-5 sm:p-6 shadow-2xs space-y-4"
-                >
-                  <div>
-                    <h3 className="text-lg font-bold text-slate-900">
-                      {p.project_title}
-                    </h3>
-                    <p className="text-xs text-slate-600 mt-1">
-                      Student: <span className="font-semibold text-slate-900">{p.student_owner?.name}</span>
-                    </p>
-                  </div>
 
-                  <ProjectImageGallery
-                    images={p.project_images}
-                    fallbackTitleUrl={p.title_image_url}
-                    projectTitle={p.project_title}
-                  />
-
-                  <div>
-                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Abstract</h4>
-                    <p className="text-sm text-slate-800 leading-relaxed">{p.short_description}</p>
-                  </div>
-                </div>
-              ))}
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="btn-primary w-full py-3 text-sm"
+              >
+                {submitting ? 'Uploading & Saving Project...' : (project ? 'Save Project Changes' : 'Submit Project')}
+              </button>
             </div>
-          )}
+          </form>
         </div>
       )}
     </div>

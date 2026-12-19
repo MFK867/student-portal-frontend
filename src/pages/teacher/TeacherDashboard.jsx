@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import {
+  FileText,
+  Download,
+  FileArchive,
+  PlayCircle,
+  ExternalLink,
+  Image as ImageIcon,
+  MessageSquare,
+  CheckCircle2,
+  Clock
+} from 'lucide-react';
+import {
   getTeacherSubmissions,
   getTeacherSubmissionDetail,
   getEvaluationCriteria,
   decideProjectTitle,
+  updateProjectReviewStatus,
   evaluateProject,
   downloadProjectFile,
   resolveImageUrl
@@ -19,6 +31,14 @@ const normalizeSec = (sec) => {
   return s;
 };
 
+const getReviewBadgeClass = (status, isSelected = false) => {
+  const s = (status || 'Submitted').toLowerCase();
+  if (isSelected) return 'border-slate-700 bg-slate-800 text-slate-200';
+  if (s === 'comments') return 'border-blue-200 bg-blue-50 text-blue-700';
+  if (s === 'in-review' || s === 'under review') return 'border-amber-200 bg-amber-50 text-amber-700';
+  return 'border-slate-200 bg-slate-100 text-slate-700';
+};
+
 export const TeacherDashboard = () => {
   const { user } = useAuth();
 
@@ -28,7 +48,6 @@ export const TeacherDashboard = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL', 'PENDING', 'GRADED'
   const [sectionFilter, setSectionFilter] = useState('ALL'); // 'ALL', '5A', '5B', '5C'
-  const [sortOrder, setSortOrder] = useState('section_asc'); // 'section_asc', 'section_desc', 'newest'
 
   // Selected Submission & Criteria
   const [selectedId, setSelectedId] = useState(null);
@@ -36,34 +55,37 @@ export const TeacherDashboard = () => {
   const [criteria, setCriteria] = useState([]);
   const [loadingDetail, setLoadingDetail] = useState(false);
 
+  // Review Status & Comments State (Submitted, In-Review, Comments)
+  const [reviewStatus, setReviewStatus] = useState('Submitted');
+  const [reviewComments, setReviewComments] = useState('');
+  const [savingStatus, setSavingStatus] = useState(false);
+
   // Title Decision State
   const [titleDecision, setTitleDecision] = useState('Approved');
   const [titleReason, setTitleReason] = useState('');
   const [savingTitle, setSavingTitle] = useState(false);
 
-  // Grading Rubric State: { criteria_id: marks, ... }
+  // 50-Mark Grading Rubric State
   const [scores, setScores] = useState({});
   const [scoreComments, setScoreComments] = useState({});
   const [overallFeedback, setOverallFeedback] = useState('');
   const [savingEval, setSavingEval] = useState(false);
 
-  // UI Feedback
+  // UI Feedback & Lightbox
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [previewFundingShot, setPreviewFundingShot] = useState(null);
+  const [previewLightbox, setPreviewLightbox] = useState(null);
 
-  // 1. Fetch criteria and submissions
   const loadSubmissions = async (autoSelectId = null) => {
     try {
       const [subsRes, critRes] = await Promise.all([
         getTeacherSubmissions(),
-        getEvaluationCriteria()
+        getEvaluationCriteria(),
       ]);
       const list = subsRes.data || [];
       setSubmissions(list);
       setCriteria(critRes.data || []);
 
-      // Auto-select first or specified
       if (list.length > 0) {
         const targetId = autoSelectId || selectedId || list[0].id;
         setSelectedId(targetId);
@@ -73,7 +95,7 @@ export const TeacherDashboard = () => {
         setSelectedSubmission(null);
       }
     } catch (err) {
-      console.error("Failed to load teacher submissions:", err);
+      console.error('Failed to load teacher submissions:', err);
     } finally {
       setLoadingList(false);
     }
@@ -83,7 +105,6 @@ export const TeacherDashboard = () => {
     loadSubmissions();
   }, []);
 
-  // 2. Fetch details for selected project
   const loadSubmissionDetail = async (id, critList = criteria) => {
     setLoadingDetail(true);
     setError('');
@@ -93,37 +114,35 @@ export const TeacherDashboard = () => {
       const sub = res.data;
       setSelectedSubmission(sub);
 
-      // Preload title decision
-      if (sub.title_decision) {
-        setTitleDecision(sub.title_decision.decision || 'Approved');
-        setTitleReason(sub.title_decision.reason || '');
-      } else {
-        setTitleDecision('Approved');
-        setTitleReason('');
-      }
+      // Preload Review Status & Comments
+      setReviewStatus(sub.review?.review_status || 'Submitted');
+      setReviewComments(sub.review?.teacher_comments || '');
 
-      // Preload evaluation scores if existing
+      // Preload Title Decision
+      setTitleDecision(sub.review?.title_status || 'Approved');
+      setTitleReason('');
+
+      // Preload 50-mark evaluation scores
       const activeCriteria = critList.length > 0 ? critList : criteria;
+      const scoreObj = {};
+      const commentObj = {};
+      activeCriteria.forEach((c) => {
+        scoreObj[c.id] = 0;
+      });
+
       if (sub.evaluation) {
         setOverallFeedback(sub.evaluation.overall_feedback || '');
-        const scoreObj = {};
-        const commentObj = {};
-        sub.evaluation.scores?.forEach(s => {
-          scoreObj[s.criteria_id] = s.obtained_marks;
-          commentObj[s.criteria_id] = s.comments || '';
+        sub.evaluation.scores?.forEach((s) => {
+          if (Object.prototype.hasOwnProperty.call(scoreObj, s.criteria_id)) {
+            scoreObj[s.criteria_id] = s.obtained_marks;
+            commentObj[s.criteria_id] = s.comments || '';
+          }
         });
-        setScores(scoreObj);
-        setScoreComments(commentObj);
       } else {
-        // Initialize zeros
-        const scoreObj = {};
-        activeCriteria.forEach(c => {
-          scoreObj[c.id] = 0;
-        });
-        setScores(scoreObj);
-        setScoreComments({});
         setOverallFeedback('');
       }
+      setScores(scoreObj);
+      setScoreComments(commentObj);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to load submission details.');
     } finally {
@@ -136,7 +155,7 @@ export const TeacherDashboard = () => {
     loadSubmissionDetail(id);
   };
 
-  // Calculate real-time total marks and grade
+  // Real-time 50-mark calculation
   const totalScore = criteria.reduce((sum, c) => sum + (parseFloat(scores[c.id]) || 0), 0);
   const maxScore = criteria.reduce((sum, c) => sum + (parseFloat(c.maximum_marks) || 0), 0);
   const percentage = maxScore > 0 ? (totalScore / maxScore) * 100 : 0;
@@ -152,6 +171,26 @@ export const TeacherDashboard = () => {
     return 'F';
   };
 
+  // Save Project Review Status & Admin Comments
+  const handleSaveReviewStatus = async () => {
+    if (!selectedId) return;
+    setSavingStatus(true);
+    setError('');
+    setSuccess('');
+    try {
+      await updateProjectReviewStatus(selectedId, {
+        review_status: reviewStatus,
+        comments: reviewComments.trim(),
+      });
+      setSuccess(`Project status updated to '${reviewStatus}' with comments saved.`);
+      loadSubmissions(selectedId);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to update review status.');
+    } finally {
+      setSavingStatus(false);
+    }
+  };
+
   // Save Title Decision
   const handleSaveTitleDecision = async () => {
     if (!selectedId) return;
@@ -161,7 +200,7 @@ export const TeacherDashboard = () => {
     try {
       await decideProjectTitle(selectedId, {
         decision: titleDecision,
-        reason: titleReason.trim() || 'Title approved based on academic scope.'
+        reason: titleReason.trim() || 'Title reviewed by administrator.',
       });
       setSuccess(`Title marked as '${titleDecision}'. Student notified.`);
       loadSubmissions(selectedId);
@@ -172,7 +211,7 @@ export const TeacherDashboard = () => {
     }
   };
 
-  // Save / Publish Evaluation
+  // Save / Publish 50-Mark Evaluation
   const handleSaveEvaluation = async (publish = false) => {
     if (!selectedId) return;
 
@@ -181,23 +220,35 @@ export const TeacherDashboard = () => {
       return;
     }
 
+    for (const c of criteria) {
+      const val = parseFloat(scores[c.id]) || 0;
+      if (val < 0 || val > parseFloat(c.maximum_marks)) {
+        setError(`Score for "${c.name}" must be between 0 and ${c.maximum_marks}.`);
+        return;
+      }
+    }
+
     setSavingEval(true);
     setError('');
     setSuccess('');
 
-    const scoreList = criteria.map(c => ({
+    const scoreList = criteria.map((c) => ({
       criteria_id: c.id,
       obtained_marks: parseFloat(scores[c.id]) || 0,
-      comments: scoreComments[c.id] || null
+      comments: scoreComments[c.id] || null,
     }));
 
     try {
       await evaluateProject(selectedId, {
         scores: scoreList,
         overall_feedback: overallFeedback.trim(),
-        publish: publish
+        publish: publish,
       });
-      setSuccess(publish ? 'Final marks and evaluation published to student.' : 'Evaluation draft saved.');
+      setSuccess(
+        publish
+          ? `Final marks (${totalScore}/${maxScore}) and grade published to student.`
+          : 'Evaluation draft saved.'
+      );
       loadSubmissions(selectedId);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to save evaluation.');
@@ -206,9 +257,8 @@ export const TeacherDashboard = () => {
     }
   };
 
-  // Filter & sort submissions
   const filteredSubmissions = submissions
-    .filter(sub => {
+    .filter((sub) => {
       const q = searchQuery.toLowerCase();
       const sec = normalizeSec(sub.student_profile?.section);
       const matchesSearch =
@@ -225,143 +275,125 @@ export const TeacherDashboard = () => {
       return true;
     })
     .sort((a, b) => {
-      if (sortOrder === 'section_asc') {
-        const cmp = normalizeSec(a.student_profile?.section).localeCompare(normalizeSec(b.student_profile?.section));
-        return cmp !== 0 ? cmp : b.id - a.id;
-      }
-      if (sortOrder === 'section_desc') {
-        const cmp = normalizeSec(b.student_profile?.section).localeCompare(normalizeSec(a.student_profile?.section));
-        return cmp !== 0 ? cmp : b.id - a.id;
-      }
-      return b.id - a.id;
+      const cmp = normalizeSec(a.student_profile?.section).localeCompare(
+        normalizeSec(b.student_profile?.section)
+      );
+      return cmp !== 0 ? cmp : b.id - a.id;
     });
 
   return (
     <div className="space-y-6">
       {/* Top Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-xl p-5 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="bento-card p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Faculty Evaluation Desk
+          <h1 className="text-xl font-extrabold tracking-tight text-slate-950">
+            Admin Evaluation Desk
           </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Evaluator: <span className="font-semibold text-slate-800">{user?.name}</span> &bull; Role: {user?.role === 'admin' ? 'Administrator' : 'Faculty Evaluator'}
+            Evaluator: <span className="font-semibold text-slate-900">{user?.name}</span> &bull; BS CS 5th Semester (50-Mark Rubric)
           </p>
         </div>
 
-        <div className="flex gap-2 text-xs font-medium">
-          <span className="border border-slate-200 px-3 py-1 rounded-md bg-slate-50 text-slate-700">
+        <div className="flex flex-wrap gap-2 text-xs font-medium">
+          <span className="border border-slate-200 px-3 py-1.5 rounded-xl bg-slate-50 text-slate-700 font-semibold">
             Total: {submissions.length}
           </span>
-          <span className="border border-amber-200 px-3 py-1 rounded-md bg-amber-50 text-amber-700">
-            Pending: {submissions.filter(s => !s.evaluation).length}
+          <span className="border border-amber-200 px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 font-semibold">
+            Pending: {submissions.filter((s) => !s.evaluation).length}
           </span>
-          <span className="border border-blue-200 px-3 py-1 rounded-md bg-blue-50 text-blue-700">
-            Graded: {submissions.filter(s => !!s.evaluation).length}
+          <span className="border border-emerald-200 px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 font-semibold">
+            Graded: {submissions.filter((s) => !!s.evaluation).length}
           </span>
         </div>
       </div>
 
       {/* Global Alerts */}
       {error && (
-        <div className="p-3.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium">
+        <div className="p-4 rounded-2xl border border-rose-200 bg-rose-50 text-rose-800 text-xs font-medium shadow-2xs">
           {error}
         </div>
       )}
       {success && (
-        <div className="p-3.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium">
+        <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50 text-emerald-800 text-xs font-medium shadow-2xs">
           {success}
         </div>
       )}
 
-      {/* Master-Detail Layout (Single Screen) */}
+      {/* Master-Detail Workspace */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: Submissions List (5 of 12 cols) */}
-        <div className="lg:col-span-5 bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-4">
+        {/* LEFT COLUMN: Submissions List */}
+        <div className="lg:col-span-5 bento-card p-5 space-y-4">
           <div className="border-b border-slate-100 pb-3">
-            <h2 className="text-sm font-semibold text-slate-900">
-              Submissions Directory ({filteredSubmissions.length})
+            <h2 className="text-sm font-bold text-slate-900">
+              Submissions ({filteredSubmissions.length})
             </h2>
           </div>
 
-          {/* Search & Filter */}
+          {/* Search & Filters */}
           <div className="space-y-2.5">
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search student, roll no, or title..."
-              className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+              placeholder="Search student, roll no, title, or section..."
+              className="w-full px-3.5 py-2 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900"
             />
 
-            <div className="flex bg-slate-100 p-1 rounded-lg border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setStatusFilter('ALL')}
-                className={`flex-1 py-1 rounded-md font-medium text-center transition-all ${
-                  statusFilter === 'ALL' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                All ({submissions.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('PENDING')}
-                className={`flex-1 py-1 rounded-md font-medium text-center transition-all ${
-                  statusFilter === 'PENDING' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Pending
-              </button>
-              <button
-                type="button"
-                onClick={() => setStatusFilter('GRADED')}
-                className={`flex-1 py-1 rounded-md font-medium text-center transition-all ${
-                  statusFilter === 'GRADED' ? 'bg-white text-slate-900 shadow-2xs font-semibold' : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                Graded
-              </button>
+            <div className="flex bg-slate-100 p-1 rounded-xl border border-slate-200/80 text-xs">
+              {['ALL', 'PENDING', 'GRADED'].map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`flex-1 py-1.5 rounded-lg font-medium text-center transition-all ${
+                    statusFilter === st
+                      ? 'bg-white text-slate-950 shadow-2xs font-semibold'
+                      : 'text-slate-600 hover:text-slate-950'
+                  }`}
+                >
+                  {st === 'ALL' ? `All (${submissions.length})` : st === 'PENDING' ? 'Pending' : 'Graded'}
+                </button>
+              ))}
             </div>
 
-            <div>
-              <select
-                value={sectionFilter}
-                onChange={(e) => setSectionFilter(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
-              >
-                <option value="ALL">All Sections (5A, 5B, 5C)</option>
-                <option value="5A">Section 5A</option>
-                <option value="5B">Section 5B</option>
-                <option value="5C">Section 5C</option>
-              </select>
-            </div>
+            <select
+              value={sectionFilter}
+              onChange={(e) => setSectionFilter(e.target.value)}
+              className="w-full px-3 py-2 bg-slate-50/70 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+            >
+              <option value="ALL">All Sections (5A, 5B, 5C)</option>
+              <option value="5A">Section 5A</option>
+              <option value="5B">Section 5B</option>
+              <option value="5C">Section 5C</option>
+            </select>
           </div>
 
           {/* Submissions Cards */}
           {loadingList ? (
             <div className="p-8 text-center text-xs text-slate-500">Loading submissions...</div>
           ) : filteredSubmissions.length === 0 ? (
-            <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-lg bg-slate-50">
+            <div className="p-8 text-center text-xs text-slate-400 border border-dashed border-slate-200 rounded-xl bg-slate-50">
               No project submissions found.
             </div>
           ) : (
-            <div className="space-y-2.5 max-h-[750px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[820px] overflow-y-auto pr-1">
               {filteredSubmissions.map((sub) => {
                 const isSelected = sub.id === selectedId;
                 const sec = normalizeSec(sub.student_profile?.section);
+                const revStatus = sub.review?.review_status || 'Submitted';
+
                 return (
                   <div
                     key={sub.id}
                     onClick={() => handleSelectSubmission(sub.id)}
-                    className={`p-3.5 rounded-lg border transition-all cursor-pointer ${
+                    className={`p-3.5 rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? 'border-slate-900 bg-slate-900 text-white shadow-sm'
-                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/60 text-slate-900'
+                        ? 'border-[#0F1115] bg-[#0F1115] text-white shadow-sm'
+                        : 'border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/70 text-slate-900'
                     }`}
                   >
                     <div className="flex justify-between items-start gap-2">
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 flex-wrap">
                         <span className={`text-[11px] font-mono font-medium ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
                           {sub.submission_code}
                         </span>
@@ -370,28 +402,35 @@ export const TeacherDashboard = () => {
                         }`}>
                           {sec}
                         </span>
+                        <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${getReviewBadgeClass(revStatus, isSelected)}`}>
+                          {revStatus}
+                        </span>
                       </div>
-                      <span className={`text-[10px] font-medium px-2 py-0.5 rounded-full border ${
+
+                      <span className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border flex-shrink-0 ${
                         isSelected
                           ? 'border-slate-700 bg-slate-800 text-slate-200'
                           : sub.evaluation
-                            ? 'border-blue-200 bg-blue-50 text-blue-700'
+                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
                             : 'border-amber-200 bg-amber-50 text-amber-700'
                       }`}>
-                        {sub.evaluation ? `Graded: ${sub.evaluation.total_marks}/100` : 'Pending Grade'}
+                        {sub.evaluation ? `${sub.evaluation.total_marks}/50` : 'Pending'}
                       </span>
                     </div>
 
-                    <h3 className={`text-xs font-bold mt-1.5 line-clamp-1 ${isSelected ? 'text-white' : 'text-slate-900'}`}>
+                    <h3 className={`text-xs font-bold mt-2 line-clamp-1 ${isSelected ? 'text-white' : 'text-slate-900'}`}>
                       {sub.project_title}
                     </h3>
 
-                    <div className="flex justify-between items-center mt-2 text-xs">
+                    <div className="flex justify-between items-center mt-2 text-[11px]">
                       <span className={isSelected ? 'text-slate-200 font-medium' : 'text-slate-700 font-medium'}>
                         {sub.student_owner?.name}
                       </span>
-                      <span className={`font-mono text-[11px] ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
+                      <span className={`font-mono ${isSelected ? 'text-slate-300' : 'text-slate-500'}`}>
                         {sub.student_profile?.student_id || 'Roll No'}
+                        {sub.student_profile?.cgpa !== null && sub.student_profile?.cgpa !== undefined
+                          ? ` • ${Number(sub.student_profile.cgpa).toFixed(2)}`
+                          : ''}
                       </span>
                     </div>
                   </div>
@@ -401,68 +440,137 @@ export const TeacherDashboard = () => {
           )}
         </div>
 
-        {/* RIGHT COLUMN: Selected Submission Dossier & Grading Form (7 of 12 cols) */}
+        {/* RIGHT COLUMN: Submission Dossier, Status, Files, Funding, & 50-Mark Rubric */}
         <div className="lg:col-span-7 space-y-6">
           {!selectedSubmission ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500 shadow-sm">
+            <div className="bento-card p-12 text-center text-sm text-slate-500">
               Select a project submission from the left panel to review and grade.
             </div>
           ) : loadingDetail ? (
-            <div className="bg-white border border-slate-200 rounded-xl p-12 text-center text-sm text-slate-500 shadow-sm">
+            <div className="bento-card p-12 text-center text-sm text-slate-500">
               Loading submission details...
             </div>
           ) : (
             <div className="space-y-6">
-              {/* Submission Overview Box */}
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-5">
+              {/* 1. Submission Overview Card */}
+              <div className="bento-card p-6 space-y-5">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-4 gap-2">
                   <div>
                     <span className="text-xs font-mono font-medium text-slate-500">
                       {selectedSubmission.submission_code} &bull; {selectedSubmission.academic_session}
                     </span>
-                    <h2 className="text-lg font-bold tracking-tight text-slate-900 mt-0.5">
+                    <h2 className="text-lg font-extrabold tracking-tight text-slate-950 mt-0.5">
                       {selectedSubmission.project_title}
                     </h2>
                   </div>
 
-                  <div className="flex gap-2">
-                    <span className="px-2.5 py-1 text-xs font-medium rounded-full bg-slate-100 text-slate-700 border border-slate-200">
-                      Title: {selectedSubmission.title_decision?.decision || 'Pending'}
-                    </span>
-                  </div>
+                  <span className={`px-3 py-1 text-xs font-semibold rounded-full border ${getReviewBadgeClass(selectedSubmission.review?.review_status)}`}>
+                    Status: {selectedSubmission.review?.review_status || 'Submitted'}
+                  </span>
                 </div>
 
-                {/* Student Lead & Metadata */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                {/* Student Lead Metadata (Name, Roll, CGPA, Section) */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-slate-50/80 border border-slate-200/80 rounded-xl p-4">
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] font-semibold tracking-wider block">Student Lead</span>
-                    <span className="font-semibold text-slate-900 text-sm mt-0.5 block">{selectedSubmission.student_owner?.name}</span>
+                    <span className="text-slate-500 uppercase text-[10px] font-bold tracking-wider block">Student Lead</span>
+                    <span className="font-semibold text-slate-950 text-sm mt-0.5 block">{selectedSubmission.student_owner?.name}</span>
                     <span className="text-slate-600 font-mono text-xs">{selectedSubmission.student_profile?.student_id}</span>
                   </div>
                   <div>
-                    <span className="text-slate-500 uppercase text-[10px] font-semibold tracking-wider block">Class Section &amp; Category</span>
+                    <span className="text-slate-500 uppercase text-[10px] font-bold tracking-wider block">Section &amp; CGPA</span>
                     <span className="text-slate-900 font-semibold text-xs mt-0.5 block">
                       BS CS 5th Sem &bull; Section {normalizeSec(selectedSubmission.student_profile?.section)}
                     </span>
-                    <span className="text-slate-600 text-xs">{selectedSubmission.category?.name}</span>
+                    <span className="text-slate-600 font-mono text-xs">
+                      CGPA: {selectedSubmission.student_profile?.cgpa !== null && selectedSubmission.student_profile?.cgpa !== undefined
+                        ? Number(selectedSubmission.student_profile.cgpa).toFixed(2)
+                        : 'N/A'}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-slate-500 uppercase text-[10px] font-bold tracking-wider block">Category</span>
+                    <span className="text-slate-900 font-semibold text-xs mt-0.5 block">{selectedSubmission.category?.name || 'General'}</span>
                   </div>
                 </div>
 
-                {/* Project Gallery Carousel (5 Images) */}
-                <ProjectImageGallery
-                  images={selectedSubmission.project_images}
-                  fallbackTitleUrl={selectedSubmission.title_image_url}
-                  projectTitle={selectedSubmission.project_title}
-                />
+                {/* 5 Carousel Images */}
+                <div className="space-y-1.5">
+                  <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider">5 Carousel Images</h4>
+                  <ProjectImageGallery
+                    images={selectedSubmission.project_images}
+                    fallbackTitleUrl={selectedSubmission.title_image_url}
+                    projectTitle={selectedSubmission.project_title}
+                  />
+                </div>
+
+                {/* Working Project Picture (1 Image) & Explanatory Video */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="border border-slate-200/90 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                        <ImageIcon className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Project Working Picture</span>
+                      </span>
+                    </div>
+                    {selectedSubmission.working_image_url ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPreviewLightbox({
+                            title: 'Project Working Picture',
+                            url: resolveImageUrl(selectedSubmission.working_image_url),
+                          })
+                        }
+                        className="w-full h-44 rounded-xl overflow-hidden border border-slate-200 bg-white hover:border-slate-400 transition-colors"
+                      >
+                        <img
+                          src={resolveImageUrl(selectedSubmission.working_image_url)}
+                          alt="Working Project Picture"
+                          className="w-full h-full object-contain"
+                        />
+                      </button>
+                    ) : (
+                      <div className="h-44 rounded-xl border border-dashed border-slate-200 bg-white flex items-center justify-center text-xs text-slate-400">
+                        No working picture uploaded
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="border border-slate-200/90 rounded-2xl p-3.5 bg-slate-50/70 space-y-2">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-semibold text-slate-800 flex items-center gap-1.5">
+                        <PlayCircle className="w-3.5 h-3.5 text-slate-600" />
+                        <span>Explanatory Video (2&ndash;3 min)</span>
+                      </span>
+                    </div>
+                    {selectedSubmission.video_url ? (
+                      <div className="h-44 rounded-xl overflow-hidden bg-slate-950 border border-slate-200">
+                        <video
+                          controls
+                          preload="metadata"
+                          playsInline
+                          className="w-full h-full object-contain"
+                          src={resolveImageUrl(selectedSubmission.video_url)}
+                        />
+                      </div>
+                    ) : (
+                      <div className="h-44 rounded-xl border border-dashed border-slate-200 bg-white flex items-center justify-center text-xs text-slate-400">
+                        No explanatory video uploaded
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 {/* Team Members */}
                 {selectedSubmission.team_members && selectedSubmission.team_members.length > 0 && (
                   <div>
-                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1.5">Team Members</h4>
-                    <div className="text-xs space-y-1 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-1.5">Team Members</h4>
+                    <div className="text-xs space-y-1 bg-slate-50 border border-slate-200 rounded-xl p-3.5">
                       {selectedSubmission.team_members.map((m, idx) => (
                         <div key={idx} className="flex justify-between py-0.5">
-                          <span className="text-slate-800 font-medium">{m.student_name} <span className="font-mono text-slate-500">({m.student_id_number})</span></span>
+                          <span className="text-slate-800 font-medium">
+                            {m.student_name} <span className="font-mono text-slate-500">({m.student_id_number})</span>
+                          </span>
                           <span className="text-slate-500 font-medium">{m.member_role}</span>
                         </div>
                       ))}
@@ -470,68 +578,57 @@ export const TeacherDashboard = () => {
                   </div>
                 )}
 
-                {/* Summary & Objectives */}
+                {/* Abstract & Objectives */}
                 <div className="space-y-3">
                   <div>
-                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Abstract</h4>
+                    <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-1">Abstract</h4>
                     <p className="text-sm text-slate-800 leading-relaxed">{selectedSubmission.short_description}</p>
                   </div>
                   <div>
-                    <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1">Objectives</h4>
-                    <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed font-mono bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-1">Objectives</h4>
+                    <p className="text-xs text-slate-700 whitespace-pre-line leading-relaxed font-mono bg-slate-50 border border-slate-200 rounded-xl p-3.5">
                       {selectedSubmission.objectives}
                     </p>
                   </div>
                 </div>
 
-                {/* Technologies */}
-                <div>
-                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-1.5">Technologies</h4>
-                  <div className="flex flex-wrap gap-1.5">
-                    {selectedSubmission.technologies?.map((t, idx) => (
-                      <span key={idx} className="border border-slate-200 px-2.5 py-0.5 text-xs font-medium bg-slate-50 text-slate-700 rounded-md">
-                        {t.name}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Funding Applications (Names, Links & Proof Screenshots) */}
                 <div className="border-t border-slate-100 pt-4">
-                  <h4 className="text-xs font-semibold uppercase text-slate-500 tracking-wider mb-2.5">
+                  <h4 className="text-xs font-bold uppercase text-slate-500 tracking-wider mb-2.5">
                     Funding Applications ({selectedSubmission.project_fundings?.length || 0})
                   </h4>
                   {selectedSubmission.project_fundings && selectedSubmission.project_fundings.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       {selectedSubmission.project_fundings.map((f, idx) => (
-                        <div key={f.id || idx} className="border border-slate-200 rounded-lg p-3 bg-slate-50/70 space-y-2 text-xs">
-                          <div className="font-semibold text-slate-900">
+                        <div key={f.id || idx} className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2 text-xs">
+                          <div className="font-bold text-slate-900">
                             {idx + 1}. {f.organization_name}
                           </div>
                           <a
                             href={f.application_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="block text-[11px] text-blue-700 hover:underline truncate font-mono"
+                            className="inline-flex items-center gap-1 text-[11px] text-blue-700 hover:underline max-w-full truncate font-mono"
                           >
-                            {f.application_url}
+                            <span className="truncate">{f.application_url}</span>
+                            <ExternalLink className="w-3 h-3 flex-shrink-0" />
                           </a>
                           {f.screenshot_url && (
                             <button
                               type="button"
                               onClick={() =>
-                                setPreviewFundingShot({
+                                setPreviewLightbox({
                                   title: f.organization_name,
                                   url: resolveImageUrl(f.screenshot_url),
-                                  link: f.application_url
+                                  link: f.application_url,
                                 })
                               }
-                              className="w-full h-24 rounded-md overflow-hidden border border-slate-200 bg-white hover:border-slate-400 transition-colors"
-                              title="Click to inspect proof screenshot"
+                              className="w-full h-24 rounded-lg overflow-hidden border border-slate-200 bg-white hover:border-slate-400 transition-colors"
+                              title="Click to inspect screenshot"
                             >
                               <img
                                 src={resolveImageUrl(f.screenshot_url)}
-                                alt={`${f.organization_name} proof screenshot`}
+                                alt={`${f.organization_name} proof`}
                                 className="w-full h-full object-contain"
                               />
                             </button>
@@ -540,58 +637,140 @@ export const TeacherDashboard = () => {
                       ))}
                     </div>
                   ) : (
-                    <span className="inline-block text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">
+                    <span className="inline-block text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">
                       No funding applications submitted
                     </span>
                   )}
                 </div>
 
-                {/* Submitted Files Download Buttons */}
+                {/* Download Deliverables */}
                 <div className="border-t border-slate-100 pt-4 flex flex-wrap gap-2.5">
                   {selectedSubmission.srs_document_file ? (
                     <button
                       type="button"
-                      onClick={() => downloadProjectFile(selectedSubmission.srs_document_file.id, selectedSubmission.srs_document_file.original_filename || `${selectedSubmission.submission_code}_Document.pdf`)}
-                      className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
+                      onClick={() =>
+                        downloadProjectFile(
+                          selectedSubmission.srs_document_file.id,
+                          selectedSubmission.srs_document_file.original_filename || `${selectedSubmission.submission_code}_Documentation.pdf`
+                        )
+                      }
+                      className="btn-secondary px-3.5 py-2 text-xs"
                     >
-                      Download Project Document
+                      <FileText className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Download Documentation</span>
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Document</span>
+                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">
+                      No Documentation
+                    </span>
                   )}
 
                   {selectedSubmission.video_file ? (
                     <button
                       type="button"
-                      onClick={() => downloadProjectFile(selectedSubmission.video_file.id, selectedSubmission.video_file.original_filename || `${selectedSubmission.submission_code}_Video.mp4`)}
-                      className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
+                      onClick={() =>
+                        downloadProjectFile(
+                          selectedSubmission.video_file.id,
+                          selectedSubmission.video_file.original_filename || `${selectedSubmission.submission_code}_Video.mp4`
+                        )
+                      }
+                      className="btn-secondary px-3.5 py-2 text-xs"
                     >
-                      Download Project Video
+                      <Download className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Download Explanatory Video</span>
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Project Video</span>
+                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">
+                      No Video
+                    </span>
                   )}
 
                   {selectedSubmission.code_archive_file ? (
                     <button
                       type="button"
-                      onClick={() => downloadProjectFile(selectedSubmission.code_archive_file.id, `${selectedSubmission.submission_code}_Code.zip`)}
-                      className="border border-slate-300 hover:border-slate-400 px-3.5 py-2 text-xs font-medium rounded-md bg-white hover:bg-slate-50 text-slate-700 shadow-2xs transition-colors"
+                      onClick={() =>
+                        downloadProjectFile(
+                          selectedSubmission.code_archive_file.id,
+                          `${selectedSubmission.submission_code}_Code.zip`
+                        )
+                      }
+                      className="btn-secondary px-3.5 py-2 text-xs"
                     >
-                      Download Code Archive (.zip)
+                      <FileArchive className="w-3.5 h-3.5 text-slate-500" />
+                      <span>Download Code Archive (.zip)</span>
                     </button>
                   ) : (
-                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-md">No Code ZIP</span>
+                    <span className="text-xs text-slate-400 border border-dashed border-slate-200 px-3 py-2 rounded-xl">
+                      No Code ZIP
+                    </span>
                   )}
                 </div>
               </div>
 
-              {/* Title Decision Box */}
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-3.5">
-                <div className="border-b border-slate-100 pb-2.5">
-                  <h3 className="text-sm font-semibold text-slate-900">
-                    Project Title Decision
+              {/* 2. Project Review Status & Admin Comments */}
+              <div className="bento-card p-6 space-y-4">
+                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-slate-950">
+                    Review Status &amp; Comments
                   </h3>
+                  <span className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${getReviewBadgeClass(reviewStatus)}`}>
+                    {reviewStatus}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { id: 'Submitted', icon: CheckCircle2 },
+                    { id: 'In-Review', icon: Clock },
+                    { id: 'Comments', icon: MessageSquare },
+                  ].map((st) => {
+                    const Icon = st.icon;
+                    const active = reviewStatus === st.id;
+                    return (
+                      <button
+                        key={st.id}
+                        type="button"
+                        onClick={() => setReviewStatus(st.id)}
+                        className={`flex items-center justify-center gap-1.5 py-2 px-3 text-xs font-semibold rounded-xl border transition-all ${
+                          active
+                            ? 'bg-[#0F1115] text-white border-[#0F1115] shadow-sm'
+                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        <span>{st.id}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Comments for Student
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={reviewComments}
+                    onChange={(e) => setReviewComments(e.target.value)}
+                    placeholder="Write status notes, requested improvements, or review comments visible to the student..."
+                    className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleSaveReviewStatus}
+                  disabled={savingStatus}
+                  className="btn-primary px-4 py-2 text-xs"
+                >
+                  {savingStatus ? 'Updating...' : 'Save Status & Comments'}
+                </button>
+              </div>
+
+              {/* 3. Title Decision Box */}
+              <div className="bento-card p-6 space-y-3.5">
+                <div className="border-b border-slate-100 pb-2.5">
+                  <h3 className="text-sm font-bold text-slate-950">Project Title Decision</h3>
                 </div>
 
                 <div className="flex flex-wrap gap-2">
@@ -600,10 +779,10 @@ export const TeacherDashboard = () => {
                       key={dec}
                       type="button"
                       onClick={() => setTitleDecision(dec)}
-                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-md border transition-all ${
+                      className={`px-3.5 py-1.5 text-xs font-semibold rounded-xl border transition-all ${
                         titleDecision === dec
-                          ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                          ? 'bg-[#0F1115] text-white border-[#0F1115] shadow-sm'
+                          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
                       }`}
                     >
                       {dec}
@@ -615,37 +794,40 @@ export const TeacherDashboard = () => {
                   type="text"
                   value={titleReason}
                   onChange={(e) => setTitleReason(e.target.value)}
-                  placeholder="Decision remarks / required revisions for title..."
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors"
+                  placeholder="Decision remarks for title..."
+                  className="w-full px-3.5 py-2 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                 />
 
                 <button
                   type="button"
                   onClick={handleSaveTitleDecision}
                   disabled={savingTitle}
-                  className="border border-slate-900 bg-slate-900 text-white hover:bg-slate-800 px-4 py-2 text-xs font-medium rounded-md shadow-sm transition-colors"
+                  className="btn-secondary px-4 py-2 text-xs font-semibold"
                 >
                   {savingTitle ? 'Saving...' : 'Save Title Decision'}
                 </button>
               </div>
 
-              {/* 100-Mark Rubric Evaluation Box */}
-              <div className="bg-white border border-slate-200 rounded-xl p-6 shadow-sm space-y-4">
+              {/* 4. 50-Mark Rubric Evaluation Box */}
+              <div className="bento-card p-6 space-y-4">
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b border-slate-100 pb-3.5 gap-2">
                   <div>
-                    <h3 className="text-base font-bold text-slate-900">
-                      100-Mark Rubric Evaluation
+                    <h3 className="text-base font-extrabold text-slate-950">
+                      50-Mark Rubric Evaluation
                     </h3>
-                    <span className="text-xs font-medium text-slate-600 mt-0.5 block">
-                      Score: <span className="font-bold text-slate-900">{totalScore}</span> / {maxScore} &bull; Grade: <span className="font-bold text-slate-900">{calculateGrade(percentage)}</span> ({percentage.toFixed(1)}%)
+                    <span className="text-xs text-slate-500 mt-0.5 block">
+                      5 Carousel &bull; 5 AI Video &bull; 5 Documentation &bull; 10 Funding &bull; 25 Project (5 UI, 10 Mapping, 10 Completion)
                     </span>
+                  </div>
+
+                  <div className="bg-slate-950 text-white px-3.5 py-2 rounded-xl text-xs font-mono font-bold flex-shrink-0">
+                    {totalScore} / {maxScore} &bull; {calculateGrade(percentage)} ({percentage.toFixed(1)}%)
                   </div>
                 </div>
 
-                {/* Criteria Rows */}
-                <div className="border border-slate-200 rounded-lg divide-y divide-slate-100 overflow-hidden">
+                <div className="border border-slate-200 rounded-xl divide-y divide-slate-100 overflow-hidden">
                   {criteria.map((c) => (
-                    <div key={c.id} className="p-3 bg-white grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center text-xs">
+                    <div key={c.id} className="p-3.5 bg-white grid grid-cols-1 sm:grid-cols-12 gap-3 items-center text-xs">
                       <div className="sm:col-span-5">
                         <span className="font-semibold text-slate-900 block">{c.name}</span>
                         <span className="text-[11px] text-slate-500">Max: {c.maximum_marks} marks</span>
@@ -658,8 +840,14 @@ export const TeacherDashboard = () => {
                           min="0"
                           max={c.maximum_marks}
                           value={scores[c.id] ?? 0}
-                          onChange={(e) => setScores({ ...scores, [c.id]: parseFloat(e.target.value) || 0 })}
-                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs font-mono font-medium text-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            setScores({
+                              ...scores,
+                              [c.id]: Number.isNaN(val) ? 0 : Math.min(c.maximum_marks, Math.max(0, val)),
+                            });
+                          }}
+                          className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs font-mono font-semibold text-slate-950 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                         />
                       </div>
 
@@ -668,36 +856,34 @@ export const TeacherDashboard = () => {
                           type="text"
                           value={scoreComments[c.id] || ''}
                           onChange={(e) => setScoreComments({ ...scoreComments, [c.id]: e.target.value })}
-                          placeholder="Criteria comments"
-                          className="w-full px-2.5 py-1.5 border border-slate-300 rounded-md text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-slate-900"
+                          placeholder="Criteria remarks"
+                          className="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10"
                         />
                       </div>
                     </div>
                   ))}
                 </div>
 
-                {/* Overall Feedback */}
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1.5">
-                    Written Evaluator Remarks &amp; Feedback *
+                  <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    Written Evaluator Feedback *
                   </label>
                   <textarea
                     rows={3}
                     value={overallFeedback}
                     onChange={(e) => setOverallFeedback(e.target.value)}
-                    placeholder="Enter comprehensive constructive remarks on project implementation, technical depth, and presentation."
+                    placeholder="Enter overall remarks on UI, mapping, implementation completion, video, documentation, and funding..."
                     required
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 transition-colors leading-relaxed"
+                    className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
                   />
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-2.5 pt-2">
                   <button
                     type="button"
                     onClick={() => handleSaveEvaluation(false)}
                     disabled={savingEval}
-                    className="flex-1 py-2.5 border border-slate-300 hover:border-slate-400 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium rounded-lg shadow-2xs transition-colors"
+                    className="btn-secondary flex-1 py-2.5 text-xs font-semibold"
                   >
                     Save as Draft
                   </button>
@@ -705,9 +891,9 @@ export const TeacherDashboard = () => {
                     type="button"
                     onClick={() => handleSaveEvaluation(true)}
                     disabled={savingEval}
-                    className="flex-1 py-2.5 bg-slate-900 text-white hover:bg-slate-800 disabled:bg-slate-400 text-xs font-semibold rounded-lg shadow-sm transition-colors"
+                    className="btn-primary flex-1 py-2.5 text-xs"
                   >
-                    {savingEval ? 'Submitting...' : 'Submit & Publish Final Grade'}
+                    {savingEval ? 'Publishing...' : 'Submit & Publish Final Grade'}
                   </button>
                 </div>
               </div>
@@ -716,40 +902,42 @@ export const TeacherDashboard = () => {
         </div>
       </div>
 
-      {/* Funding Proof Screenshot Lightbox Modal */}
-      {previewFundingShot && (
+      {/* Lightbox Modal for Working Picture or Funding Screenshots */}
+      {previewLightbox && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-xs flex items-center justify-center p-4"
-          onClick={() => setPreviewFundingShot(null)}
+          className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+          onClick={() => setPreviewLightbox(null)}
         >
           <div
-            className="bg-white border border-slate-200 rounded-xl shadow-2xl max-w-4xl w-full overflow-hidden"
+            className="bg-white border border-slate-200 rounded-2xl shadow-2xl max-w-4xl w-full overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-4 py-3 border-b border-slate-200 bg-slate-50 flex items-center justify-between gap-4">
               <div className="min-w-0">
-                <h4 className="text-sm font-bold text-slate-900 truncate">{previewFundingShot.title}</h4>
-                <a
-                  href={previewFundingShot.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-blue-700 hover:underline font-mono truncate block"
-                >
-                  {previewFundingShot.link}
-                </a>
+                <h4 className="text-sm font-bold text-slate-950 truncate">{previewLightbox.title}</h4>
+                {previewLightbox.link && (
+                  <a
+                    href={previewLightbox.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs text-blue-700 hover:underline font-mono truncate block"
+                  >
+                    {previewLightbox.link}
+                  </a>
+                )}
               </div>
               <button
                 type="button"
-                onClick={() => setPreviewFundingShot(null)}
-                className="border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 px-3 py-1 rounded-md text-xs font-medium flex-shrink-0"
+                onClick={() => setPreviewLightbox(null)}
+                className="btn-secondary px-3 py-1 text-xs flex-shrink-0"
               >
                 Close
               </button>
             </div>
-            <div className="bg-slate-900 flex items-center justify-center h-[68vh]">
+            <div className="bg-slate-950 flex items-center justify-center h-[68vh]">
               <img
-                src={previewFundingShot.url}
-                alt={previewFundingShot.title}
+                src={previewLightbox.url}
+                alt={previewLightbox.title}
                 className="max-w-full max-h-full object-contain"
               />
             </div>

@@ -5,11 +5,12 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 // Layout
 import DashboardLayout from './layouts/DashboardLayout';
 
-// Auth Pages (Single Login & Register)
+// Public Directory Homepage & Auth Pages
+import HomeDirectoryPage from './pages/showcase/HomeDirectoryPage';
 import LoginPage from './pages/auth/LoginPage';
 import StudentRegisterPage from './pages/auth/StudentRegisterPage';
 
-// Dashboards (Single-Screen Portals)
+// Dashboards
 import StudentDashboard from './pages/student/StudentDashboard';
 import TeacherDashboard from './pages/teacher/TeacherDashboard';
 
@@ -30,23 +31,17 @@ const TeacherRoute = ({ children }) => {
   return children;
 };
 
-// Root Redirector
-const RootRedirect = () => {
-  const { user, isStudent, isTeacher, loading } = useAuth();
-  if (loading) return null;
-  if (!user) return <Navigate to="/login" replace />;
-  if (isStudent) return <Navigate to="/student/dashboard" replace />;
-  if (isTeacher) return <Navigate to="/teacher/dashboard" replace />;
-  return <Navigate to="/login" replace />;
-};
-
 export const App = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
         <Routes>
+          {/* Public Homepage: Project Directory accessible without login */}
+          <Route path="/" element={<HomeDirectoryPage />} />
+          <Route path="/showcase" element={<HomeDirectoryPage />} />
+          <Route path="/directory" element={<HomeDirectoryPage />} />
+
           {/* Public Auth Routes */}
-          <Route path="/" element={<RootRedirect />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<StudentRegisterPage />} />
           <Route path="/register/student" element={<StudentRegisterPage />} />
@@ -58,7 +53,7 @@ export const App = () => {
 
           {/* Protected Routes inside Clean Layout */}
           <Route element={<DashboardLayout />}>
-            {/* Student Workspace (Single-screen submit + browse) */}
+            {/* Student Workspace */}
             <Route
               path="/student"
               element={
@@ -82,7 +77,7 @@ export const App = () => {
             <Route path="/student/feedback" element={<Navigate to="/student/dashboard" replace />} />
             <Route path="/student/profile" element={<Navigate to="/student/dashboard" replace />} />
 
-            {/* Teacher & Admin Workspace (Single-screen see projects + grade) */}
+            {/* Teacher & Admin Workspace */}
             <Route
               path="/teacher"
               element={
@@ -104,9 +99,6 @@ export const App = () => {
             <Route path="/teacher/pending" element={<Navigate to="/teacher/dashboard" replace />} />
             <Route path="/teacher/students" element={<Navigate to="/teacher/dashboard" replace />} />
             <Route path="/teacher/profile" element={<Navigate to="/teacher/dashboard" replace />} />
-
-            {/* Directory / Showcase link */}
-            <Route path="/showcase" element={<Navigate to="/student/dashboard" replace />} />
           </Route>
 
           {/* Catch-all */}
