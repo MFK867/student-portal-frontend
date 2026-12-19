@@ -135,9 +135,7 @@ const DropZone = ({
           <img src={previewUrl} alt={title} className="h-full w-full object-contain" />
         </div>
       ) : (
-        <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-xl bg-white border border-slate-200 text-[#1D63FF] shadow-sm group-hover:scale-105 transition-transform">
-          <Upload className="h-4 w-4" />
-        </div>
+        <Upload className="mb-2 h-5 w-5 text-[#1D63FF] group-hover:scale-105 transition-transform" />
       )}
       <span className="text-xs font-semibold text-[#081226]">{title}</span>
       {hint && <span className="mt-1 text-[11px] text-slate-500">{hint}</span>}

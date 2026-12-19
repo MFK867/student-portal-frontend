@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  Award,
   CheckCircle2,
   Code2,
   Eye,
@@ -136,15 +135,10 @@ export const StudentRegisterPage = () => {
             ))}
           </ul>
 
-          <div className="rounded-xl border border-white/10 bg-[#0E1D3D]/80 p-4 flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1D63FF]/20 text-[#60A5FA]">
-              <Award className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="text-xs font-semibold text-white">50-Mark Evaluation Standard</div>
-              <div className="text-[11px] text-slate-400">
-                Carousel (5), Video (5), Docs (5), Funding (10), UI/Mapping/Completion (25)
-              </div>
+          <div className="rounded-xl border border-white/10 bg-[#0E1D3D]/80 p-4">
+            <div className="text-xs font-semibold text-white">50-Mark Evaluation Standard</div>
+            <div className="mt-1 text-[11px] text-slate-400">
+              Carousel (5), Video (5), Docs (5), Funding (10), UI/Mapping/Completion (25)
             </div>
           </div>
         </motion.div>

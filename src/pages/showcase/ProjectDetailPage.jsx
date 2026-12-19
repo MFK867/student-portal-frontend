@@ -10,7 +10,6 @@ import {
   Video,
   Code2,
   Calendar,
-  Images,
   Lock,
   ShieldCheck,
   LayoutDashboard,
@@ -218,20 +217,13 @@ export default function ProjectDetailPage() {
                     transition={{ duration: 0.4, delay: 0.05 }}
                     className="surface-card p-4 sm:p-6"
                   >
-                    <div className="mb-4 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D63FF]">
-                          <Images className="h-4 w-4" />
-                        </div>
-                        <div>
-                          <h2 className="text-sm font-bold text-[#081226]">
-                            5 Carousel Images
-                          </h2>
-                          <p className="text-xs text-slate-500">
-                            Interactive Carousel Images across interface and workflow views
-                          </p>
-                        </div>
-                      </div>
+                    <div className="mb-4">
+                      <h2 className="text-sm font-bold text-[#081226]">
+                        5 Carousel Images
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        Interactive Carousel Images across interface and workflow views
+                      </p>
                     </div>
 
                     <ProjectImageGallery
@@ -249,18 +241,13 @@ export default function ProjectDetailPage() {
                     transition={{ duration: 0.4, delay: 0.1 }}
                     className="surface-card p-4 sm:p-6"
                   >
-                    <div className="mb-4 flex items-center gap-2">
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D63FF]">
-                        <Video className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h2 className="text-sm font-bold text-[#081226]">
-                          Video Demonstration
-                        </h2>
-                        <p className="text-xs text-slate-500">
-                          2–3 minute student walkthrough of live features and execution
-                        </p>
-                      </div>
+                    <div className="mb-4">
+                      <h2 className="text-sm font-bold text-[#081226]">
+                        Video Demonstration
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        2–3 minute student walkthrough of live features and execution
+                      </p>
                     </div>
 
                     {videoSrc ? (

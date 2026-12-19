@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Maximize2, X } from 'lucide-react';
 import { resolveImageUrl } from '../services/api';
 
 const SLOT_LABELS = {
@@ -74,9 +74,6 @@ export default function ProjectImageGallery({
       <div
         className={`w-full rounded-2xl border border-slate-200 bg-slate-100 flex flex-col items-center justify-center text-slate-400 ${aspectClass}`}
       >
-        <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm">
-          <ImageIcon className="h-5 w-5 text-slate-400" />
-        </div>
         <span className="text-xs font-medium text-slate-500">No showcase visuals uploaded</span>
       </div>
     );

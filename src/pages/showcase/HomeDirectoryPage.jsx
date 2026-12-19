@@ -3,18 +3,14 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowRight,
-  Award,
   ChevronDown,
-  Code2,
   Compass,
-  FolderGit2,
   Layers,
   LayoutDashboard,
   LogOut,
   Search,
   Sparkles,
   User,
-  Users,
   Video,
   X,
 } from 'lucide-react';
@@ -138,38 +134,6 @@ export default function HomeDirectoryPage() {
       return true;
     });
   }, [allProjects, selectedSection, selectedCategoryId, searchQuery]);
-
-  // Real computed statistics (zero fake numbers)
-  const activeDomainCount = useMemo(() => {
-    const usedIds = new Set(
-      allProjects.map((p) => p.category_id || p.category?.id).filter(Boolean)
-    );
-    if (usedIds.size > 0) return usedIds.size;
-    return categories.length;
-  }, [allProjects, categories]);
-
-  const stats = [
-    {
-      icon: FolderGit2,
-      value: loading ? '—' : String(allProjects.length).padStart(2, '0'),
-      label: 'Submitted Projects',
-    },
-    {
-      icon: Users,
-      value: '03',
-      label: 'Sections (5A, 5B, 5C)',
-    },
-    {
-      icon: Code2,
-      value: String(activeDomainCount).padStart(2, '0'),
-      label: activeDomainCount === 1 ? 'Project Domain' : 'Project Domains',
-    },
-    {
-      icon: Award,
-      value: '50',
-      label: 'Rubric Evaluation Marks',
-    },
-  ];
 
   const featuredPreview = allProjects[0] || null;
 
@@ -468,42 +432,6 @@ export default function HomeDirectoryPage() {
         </section>
       </div>
 
-      {/* Real Project Statistics Bar */}
-      <section className="relative z-10 -mt-8 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.55, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="surface-card grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 sm:divide-x divide-slate-200/80 shadow-lg shadow-slate-900/5"
-        >
-          {stats.map((item, idx) => {
-            const Icon = item.icon;
-            return (
-              <motion.div
-                key={item.label}
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.35, delay: 0.38 + idx * 0.08 }}
-                className="flex items-center gap-3.5 px-5 py-4 sm:py-5"
-              >
-            return (
-              <div className="flex items-center gap-3.5 px-5 py-4 sm:py-5">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D63FF]">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-xl font-extrabold tracking-tight text-[#081226]">
-                    {item.value}
-                  </div>
-                  <div className="truncate text-xs font-medium text-slate-500">{item.label}</div>
-                </div>
-              </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-      </section>
-
       {/* Explore Projects Gallery */}
       <main id="explore-projects" className="flex-1 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         {/* Heading + Search + Compact Section & Domain Dropdowns */}
@@ -598,10 +526,7 @@ export default function HomeDirectoryPage() {
           </div>
         ) : filteredProjects.length === 0 ? (
           <div className="mt-8 surface-card p-12 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#EFF6FF] text-[#1D63FF]">
-              <FolderGit2 className="h-6 w-6" />
-            </div>
-            <h3 className="mt-4 text-lg font-bold text-[#081226]">
+            <h3 className="text-lg font-bold text-[#081226]">
               {allProjects.length === 0
                 ? 'No Projects Submitted Yet'
                 : 'No Projects Match Current Filters'}
