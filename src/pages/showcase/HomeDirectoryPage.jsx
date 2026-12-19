@@ -175,90 +175,155 @@ export default function HomeDirectoryPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Sleek Horizontal Top Navigation (No Sidebar) */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#081226]/95 backdrop-blur-md text-white">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0">
-            Project Submission Portal
-          </Link>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            {user ? (
-              <>
-                <Link
-                  to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-                >
-                  <LayoutDashboard className="h-4 w-4" />
-                  <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  title="Sign out"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors"
-                >
-                  <LogOut className="h-4 w-4" />
-                </button>
-              </>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-              >
-                <span>Sign In</span>
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Immersive Midnight Navy Hero */}
-      <section
+      {/* Unified Seamless Midnight Navy Navbar + Hero */}
+      <div
         ref={heroRef}
         onMouseMove={handleHeroMouseMove}
         className="relative overflow-hidden bg-gradient-to-b from-[#081226] via-[#071022] to-[#050B18] text-white"
       >
-        {/* Interactive Grid + Mouse Spotlight */}
+        {/* Interactive Grid spanning cleanly from y=0 */}
         <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-85" />
+
+        {/* Fancy Opening Light Sweep across grid */}
+        {!shouldReduceMotion && (
+          <motion.div
+            initial={{ x: '-60%', opacity: 0 }}
+            animate={{ x: '160%', opacity: [0, 0.45, 0] }}
+            transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
+            className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#1D63FF]/20 to-transparent"
+          />
+        )}
+
+        {/* Mouse Spotlight */}
         <div
           className="pointer-events-none absolute inset-0 transition-opacity duration-300"
           style={{
-            background: `radial-gradient(640px circle at ${mousePos.x}% ${mousePos.y}%, rgba(29, 99, 255, 0.22), transparent 65%)`,
+            background: `radial-gradient(640px circle at ${mousePos.x}% ${mousePos.y}%, rgba(29, 99, 255, 0.24), transparent 65%)`,
           }}
         />
-        <div className="pointer-events-none absolute -top-24 -right-24 h-80 w-80 rounded-full bg-[#1D63FF]/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-[#38BDF8]/10 blur-3xl" />
 
-        <div className="relative mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-24">
+        {/* Ambient Breathing Orbs */}
+        <motion.div
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : { scale: [1, 1.18, 1], opacity: [0.35, 0.65, 0.35] }
+          }
+          transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#1D63FF]/20 blur-3xl"
+        />
+        <motion.div
+          animate={
+            shouldReduceMotion
+              ? undefined
+              : { scale: [1, 1.14, 1], opacity: [0.25, 0.5, 0.25] }
+          }
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
+          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[#38BDF8]/15 blur-3xl"
+        />
+
+        {/* Transparent Seamless Header (Same Canvas Color, Zero Border Seam) */}
+        <motion.header
+          initial={shouldReduceMotion ? false : { opacity: 0, y: -14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-20 h-16"
+        >
+          <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+            <Link
+              to="/"
+              className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0"
+            >
+              Project Submission Portal
+            </Link>
+
+            <div className="flex items-center gap-2.5 shrink-0">
+              {user ? (
+                <>
+                  <Link
+                    to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
+                    className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                  >
+                    <LayoutDashboard className="h-4 w-4" />
+                    <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={logout}
+                    title="Sign out"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors"
+                  >
+                    <LogOut className="h-4 w-4" />
+                  </button>
+                </>
+              ) : (
+                <Link
+                  to="/login"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                >
+                  <span>Sign In</span>
+                </Link>
+              )}
+            </div>
+          </div>
+        </motion.header>
+
+        {/* Hero Section Body */}
+        <section className="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-16">
           <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
             {/* Hero Left Copy */}
             <div className="lg:col-span-6 space-y-6">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92, y: 12 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="inline-flex items-center gap-2 rounded-full border border-[#1D63FF]/35 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]"
               >
                 <span>BS Computer Science &bull; 5th Semester</span>
               </motion.div>
 
-              <motion.h1
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.08 }}
-                className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]"
-              >
-                Where Ideas Become{' '}
-                <span className="bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#1D63FF] bg-clip-text text-transparent">
+              <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.45rem] lg:leading-[1.08]">
+                {['Where', 'Ideas', 'Become'].map((word, idx) => (
+                  <motion.span
+                    key={word}
+                    initial={
+                      shouldReduceMotion
+                        ? false
+                        : { opacity: 0, y: 24, filter: 'blur(6px)' }
+                    }
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    transition={{
+                      duration: 0.55,
+                      delay: 0.08 + idx * 0.09,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    className="inline-block mr-3"
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+                <motion.span
+                  initial={
+                    shouldReduceMotion
+                      ? false
+                      : { opacity: 0, y: 26, filter: 'blur(8px)', scale: 0.96 }
+                  }
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
+                  transition={{
+                    duration: 0.65,
+                    delay: 0.36,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  className="inline-block bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#1D63FF] bg-clip-text text-transparent"
+                >
                   Innovation.
-                </span>
-              </motion.h1>
+                </motion.span>
+              </h1>
 
               <motion.p
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.16 }}
+                transition={{ duration: 0.5, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
                 className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
               >
                 A curated academic showcase of Web Technologies applications built by BS Computer
@@ -269,55 +334,75 @@ export default function HomeDirectoryPage() {
               <motion.div
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.24 }}
+                transition={{ duration: 0.5, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
                 className="flex flex-wrap items-center gap-3 pt-1"
               >
-                <button
+                <motion.button
                   type="button"
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                   onClick={() => scrollToExplore()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/20 hover:bg-slate-100 active:scale-[0.99] transition-all"
+                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
                 >
                   <span>Explore Projects</span>
                   <ArrowRight className="h-4 w-4 text-[#1D63FF]" />
-                </button>
-                <Link
-                  to={user ? (isStudent ? '/student/dashboard' : '/teacher/dashboard') : '/register'}
-                  className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                </motion.button>
+                <motion.div
+                  whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
+                  whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                 >
-                  <Sparkles className="h-4 w-4 text-[#60A5FA]" />
-                  <span>{user ? 'Open Workspace' : 'Submit Your Project'}</span>
-                </Link>
+                  <Link
+                    to={user ? (isStudent ? '/student/dashboard' : '/teacher/dashboard') : '/register'}
+                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                  >
+                    <Sparkles className="h-4 w-4 text-[#60A5FA]" />
+                    <span>{user ? 'Open Workspace' : 'Submit Your Project'}</span>
+                  </Link>
+                </motion.div>
               </motion.div>
             </div>
 
             {/* Hero Right Floating Interactive Interface Previews */}
             <div className="lg:col-span-6 relative">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, y: 18 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9, y: 30 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.55, delay: 0.15 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 85,
+                  damping: 16,
+                  delay: 0.22,
+                }}
                 style={
                   shouldReduceMotion
                     ? undefined
                     : {
-                        transform: `translate3d(${mousePos.offsetX * 0.4}px, ${
-                          mousePos.offsetY * 0.4
+                        transform: `translate3d(${mousePos.offsetX * 0.45}px, ${
+                          mousePos.offsetY * 0.45
                         }px, 0)`,
                         transition: 'transform 180ms ease-out',
                       }
                 }
                 className="relative mx-auto max-w-lg lg:max-w-none"
               >
-                {/* Floating Geometric Ring */}
-                <div className="pointer-events-none absolute -top-6 right-8 h-24 w-24 rounded-2xl border border-[#1D63FF]/30 bg-[#1D63FF]/10 rotate-12" />
+                {/* Slow Orbiting Geometric Frame */}
+                <motion.div
+                  animate={shouldReduceMotion ? undefined : { rotate: 360 }}
+                  transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+                  className="pointer-events-none absolute -top-7 right-6 h-24 w-24 rounded-2xl border border-[#1D63FF]/35 bg-[#1D63FF]/10"
+                />
 
-                {/* Primary Floating Showcase Frame */}
-                <div className="relative rounded-2xl border border-white/15 bg-[#0E1D3D]/85 p-3 shadow-2xl backdrop-blur-md">
+                {/* Levitating Showcase Frame */}
+                <motion.div
+                  animate={shouldReduceMotion ? undefined : { y: [0, -8, 0] }}
+                  transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="relative rounded-2xl border border-white/15 bg-[#0E1D3D]/85 p-3 shadow-2xl shadow-[#1D63FF]/15 backdrop-blur-md"
+                >
                   <div className="flex items-center justify-between border-b border-white/10 pb-2.5 px-1">
                     <div className="flex items-center gap-1.5">
                       <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
                       <span className="h-2.5 w-2.5 rounded-full bg-slate-500/60" />
-                      <span className="h-2.5 w-2.5 rounded-full bg-[#1D63FF]" />
+                      <span className="h-2.5 w-2.5 rounded-full bg-[#1D63FF] animate-pulse" />
                     </div>
                     <span className="font-mono text-[10px] text-slate-400">
                       BS-CS &bull; Web Technologies Showcase
@@ -338,7 +423,7 @@ export default function HomeDirectoryPage() {
                         <p className="text-[11px] text-slate-400 line-clamp-3 leading-relaxed">
                           {featuredPreview
                             ? featuredPreview.short_description
-                            : 'Structured project documentation, five visual slides, demo walkthrough videos, and faculty 50-mark evaluation.'}
+                            : 'Structured project documentation, five Carousel Images, demo walkthrough videos, and faculty 50-mark evaluation.'}
                         </p>
                       </div>
                       <div className="mt-3 flex items-center justify-between text-[11px] text-slate-300 pt-2 border-t border-white/10">
@@ -376,25 +461,33 @@ export default function HomeDirectoryPage() {
                       </div>
                     </div>
                   </div>
-                </div>
+                </motion.div>
               </motion.div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* Real Project Statistics Bar */}
-      <section className="relative z-10 -mt-7 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+      <section className="relative z-10 -mt-8 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 24 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.2 }}
+          transition={{ duration: 0.55, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
           className="surface-card grid grid-cols-2 divide-y sm:divide-y-0 sm:grid-cols-4 sm:divide-x divide-slate-200/80 shadow-lg shadow-slate-900/5"
         >
-          {stats.map((item) => {
+          {stats.map((item, idx) => {
             const Icon = item.icon;
             return (
-              <div key={item.label} className="flex items-center gap-3.5 px-5 py-4 sm:py-5">
+              <motion.div
+                key={item.label}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.35, delay: 0.38 + idx * 0.08 }}
+                className="flex items-center gap-3.5 px-5 py-4 sm:py-5"
+              >
+            return (
+              <div className="flex items-center gap-3.5 px-5 py-4 sm:py-5">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D63FF]">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -405,6 +498,7 @@ export default function HomeDirectoryPage() {
                   <div className="truncate text-xs font-medium text-slate-500">{item.label}</div>
                 </div>
               </div>
+              </motion.div>
             );
           })}
         </motion.div>

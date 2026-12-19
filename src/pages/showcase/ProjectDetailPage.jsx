@@ -65,60 +65,81 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
-      {/* Sleek Horizontal Public Navigation */}
-      <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#081226]/95 backdrop-blur-md text-white">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0">
-            Project Submission Portal
-          </Link>
-
-          <div className="flex items-center gap-2.5">
-            {user ? (
-              <Link
-                to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
-                className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-              >
-                <LayoutDashboard className="h-4 w-4" />
-                <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
-              </Link>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-              >
-                <span>Sign In</span>
-              </Link>
-            )}
-          </div>
-        </div>
-      </header>
-
-      {/* Main Content */}
+      {/* Main Content with Unified Seamless Header */}
       <main className="flex-1">
         {loading ? (
-          <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
-            <div className="h-5 w-40 rounded bg-slate-200 animate-pulse" />
-            <div className="h-10 w-2/3 rounded-lg bg-slate-200 animate-pulse" />
-            <div className="aspect-[16/9] w-full rounded-2xl bg-slate-200 animate-pulse" />
-          </div>
-        ) : error || !project ? (
-          <div className="mx-auto max-w-3xl px-4 py-20 text-center">
-            <div className="surface-card p-10">
-              <h1 className="text-xl font-bold text-[#081226]">Project Not Found</h1>
-              <p className="mt-2 text-sm text-slate-600">
-                {error || 'The requested project showcase entry is not available.'}
-              </p>
-              <Link to="/" className="btn-electric mt-6 inline-flex">
-                <ArrowLeft className="h-4 w-4" /> Back to Showcase Directory
-              </Link>
+          <>
+            <header className="h-16 bg-gradient-to-b from-[#081226] to-[#071022] text-white">
+              <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                <Link to="/" className="text-sm sm:text-base font-bold tracking-tight text-white">
+                  Project Submission Portal
+                </Link>
+              </div>
+            </header>
+            <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8 space-y-6">
+              <div className="h-5 w-40 rounded bg-slate-200 animate-pulse" />
+              <div className="h-10 w-2/3 rounded-lg bg-slate-200 animate-pulse" />
+              <div className="aspect-[16/9] w-full rounded-2xl bg-slate-200 animate-pulse" />
             </div>
-          </div>
+          </>
+        ) : error || !project ? (
+          <>
+            <header className="h-16 bg-gradient-to-b from-[#081226] to-[#071022] text-white">
+              <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                <Link to="/" className="text-sm sm:text-base font-bold tracking-tight text-white">
+                  Project Submission Portal
+                </Link>
+              </div>
+            </header>
+            <div className="mx-auto max-w-3xl px-4 py-20 text-center">
+              <div className="surface-card p-10">
+                <h1 className="text-xl font-bold text-[#081226]">Project Not Found</h1>
+                <p className="mt-2 text-sm text-slate-600">
+                  {error || 'The requested project showcase entry is not available.'}
+                </p>
+                <Link to="/" className="btn-electric mt-6 inline-flex">
+                  <ArrowLeft className="h-4 w-4" /> Back to Showcase Directory
+                </Link>
+              </div>
+            </div>
+          </>
         ) : (
           <>
-            {/* Deep Navy Showcase Header */}
-            <section className="relative overflow-hidden bg-[#081226] text-white border-b border-slate-800">
-              <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-60" />
-              <div className="relative mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 sm:py-12">
+            {/* Unified Deep Navy Header + Showcase Banner */}
+            <div className="relative overflow-hidden bg-gradient-to-b from-[#081226] via-[#071022] to-[#050B18] text-white">
+              <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-75" />
+
+              <header className="relative z-20 h-16">
+                <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+                  <Link
+                    to="/"
+                    className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0"
+                  >
+                    Project Submission Portal
+                  </Link>
+
+                  <div className="flex items-center gap-2.5">
+                    {user ? (
+                      <Link
+                        to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
+                        className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                      >
+                        <LayoutDashboard className="h-4 w-4" />
+                        <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
+                      </Link>
+                    ) : (
+                      <Link
+                        to="/login"
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                      >
+                        <span>Sign In</span>
+                      </Link>
+                    )}
+                  </div>
+                </div>
+              </header>
+
+              <section className="relative z-10 mx-auto max-w-6xl px-4 pb-10 pt-4 sm:px-6 lg:px-8 sm:pb-12 sm:pt-6">
                 <Link
                   to="/"
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition-colors"
@@ -183,8 +204,8 @@ export default function ProjectDetailPage() {
                     </div>
                   )}
                 </motion.div>
-              </div>
-            </section>
+              </section>
+            </div>
 
             {/* Detail Grid */}
             <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 sm:py-10">
