@@ -3,11 +3,11 @@ import { ChevronLeft, ChevronRight, Image as ImageIcon, Maximize2, X } from 'luc
 import { resolveImageUrl } from '../services/api';
 
 const SLOT_LABELS = {
-  slide_1: 'Showcase Slide 1',
-  slide_2: 'Showcase Slide 2',
-  slide_3: 'Showcase Slide 3',
-  slide_4: 'Showcase Slide 4',
-  slide_5: 'Showcase Slide 5',
+  slide_1: 'Carousel Image 1',
+  slide_2: 'Carousel Image 2',
+  slide_3: 'Carousel Image 3',
+  slide_4: 'Carousel Image 4',
+  slide_5: 'Carousel Image 5',
   title: 'Title & Landing Page',
   explanatory: 'System Flow & UI',
   feature: 'Core Feature View',
@@ -30,7 +30,7 @@ export default function ProjectImageGallery({
         .map((img, idx) => ({
           id: img.id || `${img.slot || 'slide'}-${idx}`,
           slot: img.slot || `slide_${idx + 1}`,
-          label: img.label || SLOT_LABELS[img.slot] || `Showcase Slide ${idx + 1}`,
+          label: img.label || SLOT_LABELS[img.slot] || `Carousel Image ${idx + 1}`,
           url: resolveImageUrl(img.url),
         }));
     }
@@ -150,7 +150,7 @@ export default function ProjectImageGallery({
               <button
                 type="button"
                 onClick={handlePrev}
-                aria-label="Previous slide"
+                aria-label="Previous carousel image"
                 className="absolute left-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#081226]/75 text-white opacity-0 transition-all duration-200 hover:bg-[#1D63FF] hover:border-[#1D63FF] group-hover:opacity-100 focus:opacity-100 backdrop-blur-md"
               >
                 <ChevronLeft className="h-4 w-4" />
@@ -158,7 +158,7 @@ export default function ProjectImageGallery({
               <button
                 type="button"
                 onClick={handleNext}
-                aria-label="Next slide"
+                aria-label="Next carousel image"
                 className="absolute right-3 top-1/2 -translate-y-1/2 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[#081226]/75 text-white opacity-0 transition-all duration-200 hover:bg-[#1D63FF] hover:border-[#1D63FF] group-hover:opacity-100 focus:opacity-100 backdrop-blur-md"
               >
                 <ChevronRight className="h-4 w-4" />
@@ -175,7 +175,7 @@ export default function ProjectImageGallery({
                   <button
                     key={slide.id}
                     type="button"
-                    aria-label={`View slide ${idx + 1}`}
+                    aria-label={`View carousel image ${idx + 1}`}
                     onClick={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -236,7 +236,7 @@ export default function ProjectImageGallery({
               <div className="min-w-0">
                 <h4 className="truncate text-sm font-semibold text-white">{projectTitle}</h4>
                 <p className="text-xs text-slate-400">
-                  {current.label} — Slide {safeIndex + 1} of {slides.length}
+                  {current.label} — Image {safeIndex + 1} of {slides.length}
                 </p>
               </div>
               <button

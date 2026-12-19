@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   FolderGit2,
-  GraduationCap,
   Lock,
   Mail,
 } from 'lucide-react';
@@ -62,14 +61,8 @@ export const LoginPage = () => {
 
         {/* Top Brand */}
         <div className="relative z-10 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D63FF] text-white shadow-sm group-hover:scale-105 transition-transform">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-base font-bold tracking-tight text-white">Campus.</span>
-              <span className="block text-xs font-medium text-slate-400">Project Portal</span>
-            </div>
+          <Link to="/" className="text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors">
+            Project Submission Portal
           </Link>
         </div>
 
@@ -112,7 +105,7 @@ export const LoginPage = () => {
               <div className="rounded-xl border border-white/10 bg-[#081226] p-3">
                 <FolderGit2 className="h-4 w-4 text-[#60A5FA]" />
                 <div className="mt-2 text-xs font-semibold text-white">Real Projects</div>
-                <div className="text-[11px] text-slate-400">5-Slide Gallery</div>
+                <div className="text-[11px] text-slate-400">5 Carousel Images</div>
               </div>
               <div className="rounded-xl border border-white/10 bg-[#081226] p-3">
                 <Code2 className="h-4 w-4 text-[#38BDF8]" />
@@ -144,11 +137,8 @@ export const LoginPage = () => {
             <span>Back to Showcase</span>
           </Link>
 
-          <Link to="/" className="flex lg:hidden items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1D63FF] text-white">
-              <GraduationCap className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-bold text-[#081226]">Campus.</span>
+          <Link to="/" className="flex lg:hidden items-center text-sm font-bold text-[#081226]">
+            Project Submission Portal
           </Link>
         </div>
 

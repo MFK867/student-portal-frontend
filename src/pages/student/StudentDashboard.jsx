@@ -61,9 +61,10 @@ const EMPTY_CAROUSEL_FILES = {
 
 const WORKSPACE_STEPS = [
   { id: 1, title: 'Project Info', subtitle: 'Title, domain & abstract' },
-  { id: 2, title: 'Visual Gallery', subtitle: 'Working pic & 5 slides' },
+  { id: 2, title: 'Visual Gallery', subtitle: 'Working pic & 5 Carousel Images' },
   { id: 3, title: 'Video & Deliverables', subtitle: 'Demo video, docs & ZIP' },
-  { id: 4, title: 'Funding & Review', subtitle: '1–5 grants & final check' },
+  { id: 4, title: 'Funding', subtitle: '1–5 grant applications' },
+  { id: 5, title: 'Review & Submit', subtitle: 'Final check & publish' },
 ];
 
 const createEmptyFundingRow = () => ({
@@ -426,12 +427,29 @@ export const StudentDashboard = () => {
         return false;
       }
     }
+    if (stepNumber === 4) {
+      for (let i = 0; i < fundings.length; i++) {
+        const f = fundings[i];
+        if (!f.organization_name.trim()) {
+          setError(`Funding #${i + 1}: Organization / grant name is required.`);
+          return false;
+        }
+        if (!/^https?:\/\/.+/i.test(f.application_url.trim())) {
+          setError(`Funding #${i + 1}: Application link must start with http:// or https://.`);
+          return false;
+        }
+        if (!f.screenshot_url && !f.screenshotFile) {
+          setError(`Funding #${i + 1}: Proof screenshot is required.`);
+          return false;
+        }
+      }
+    }
     return true;
   };
 
   const handleNextStep = () => {
     if (validateStep(activeStep)) {
-      setActiveStep((prev) => Math.min(4, prev + 1));
+      setActiveStep((prev) => Math.min(5, prev + 1));
       window.scrollTo({ top: 0, behavior: shouldReduceMotion ? 'auto' : 'smooth' });
     }
   };
@@ -453,21 +471,9 @@ export const StudentDashboard = () => {
       setActiveStep(3);
       return;
     }
-
-    for (let i = 0; i < fundings.length; i++) {
-      const f = fundings[i];
-      if (!f.organization_name.trim()) {
-        setError(`Funding #${i + 1}: Organization / grant name is required.`);
-        return;
-      }
-      if (!/^https?:\/\/.+/i.test(f.application_url.trim())) {
-        setError(`Funding #${i + 1}: Application link must start with http:// or https://.`);
-        return;
-      }
-      if (!f.screenshot_url && !f.screenshotFile) {
-        setError(`Funding #${i + 1}: Proof screenshot is required.`);
-        return;
-      }
+    if (!validateStep(4)) {
+      setActiveStep(4);
+      return;
     }
 
     setSubmitting(true);
@@ -1038,7 +1044,7 @@ export const StudentDashboard = () => {
           </div>
         </div>
       ) : (
-        /* STATE B: 4-Step Guided Submission Workspace */
+        /* STATE B: 5-Step Guided Submission Workspace */
         <div className="surface-card p-6 sm:p-8 space-y-6">
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-5">
             <div>
@@ -1046,7 +1052,7 @@ export const StudentDashboard = () => {
                 {project ? 'Edit Project Submission' : 'Submit Semester Project'}
               </h2>
               <p className="text-xs text-slate-500 mt-1">
-                Complete all four structured steps to submit or update your BS-CS 5th Semester
+                Complete all five structured steps to submit or update your BS-CS 5th Semester
                 project deliverables.
               </p>
             </div>
@@ -1065,7 +1071,7 @@ export const StudentDashboard = () => {
           </div>
 
           {/* Interactive Progress Stepper */}
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             {WORKSPACE_STEPS.map((st) => {
               const isCurrent = activeStep === st.id;
               const isCompleted = activeStep > st.id;
@@ -1485,123 +1491,125 @@ export const StudentDashboard = () => {
                   </div>
                 )}
 
-                {/* STEP 4: Funding Applications & Final Review */}
+                {/* STEP 4: Funding Applications */}
                 {activeStep === 4 && (
-                  <div className="space-y-6">
-                    <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                        <div>
-                          <h3 className="text-sm font-bold text-[#081226]">
-                            Funding Applications (1&ndash;5 Entries) *
-                          </h3>
-                          <p className="text-xs text-slate-500 mt-0.5">
-                            Provide organization name, application link, and proof screenshot for
-                            each funding application submitted.
-                          </p>
-                        </div>
-
-                        {fundings.length < 5 && (
-                          <button
-                            type="button"
-                            onClick={handleAddFunding}
-                            className="btn-outline px-3 py-1.5 text-xs"
-                          >
-                            <Plus className="w-3.5 h-3.5 text-[#1D63FF]" />
-                            <span>Add Funding ({fundings.length}/5)</span>
-                          </button>
-                        )}
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div>
+                        <h3 className="text-sm font-bold text-[#081226]">
+                          Funding Applications (1&ndash;5 Entries) *
+                        </h3>
+                        <p className="text-xs text-slate-500 mt-0.5">
+                          Provide organization name, application link, and proof screenshot for each
+                          funding application submitted.
+                        </p>
                       </div>
 
-                      <div className="space-y-3">
-                        {fundings.map((f, idx) => (
-                          <div
-                            key={idx}
-                            className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5"
-                          >
-                            <div className="md:col-span-4">
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                                Funding #{idx + 1} Organization *
-                              </label>
-                              <input
-                                type="text"
-                                required
-                                value={f.organization_name}
-                                onChange={(e) =>
-                                  handleFundingChange(idx, 'organization_name', e.target.value)
-                                }
-                                placeholder="e.g. IGNITE / NIC / HEC"
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white"
-                              />
-                            </div>
-
-                            <div className="md:col-span-4">
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                                Application Link (https://...) *
-                              </label>
-                              <input
-                                type="url"
-                                required
-                                value={f.application_url}
-                                onChange={(e) =>
-                                  handleFundingChange(idx, 'application_url', e.target.value)
-                                }
-                                placeholder="https://..."
-                                className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono bg-white"
-                              />
-                            </div>
-
-                            <div className="md:col-span-3">
-                              <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                                Proof Screenshot *
-                              </label>
-                              <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 hover:border-[#1D63FF]">
-                                <span className="truncate">
-                                  {f.screenshotFile
-                                    ? f.screenshotFile.name
-                                    : f.screenshot_url
-                                      ? 'Screenshot saved'
-                                      : 'Choose image...'}
-                                </span>
-                                <Upload className="h-3.5 w-3.5 shrink-0 text-[#1D63FF] ml-2" />
-                                <input
-                                  type="file"
-                                  accept=".jpg,.jpeg,.png,.webp"
-                                  onChange={(e) =>
-                                    handleFundingChange(
-                                      idx,
-                                      'screenshotFile',
-                                      e.target.files?.[0] || null
-                                    )
-                                  }
-                                  className="hidden"
-                                />
-                              </label>
-                            </div>
-
-                            <div className="md:col-span-1 flex justify-end pt-4 md:pt-0">
-                              {fundings.length > 1 && (
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemoveFunding(idx)}
-                                  title="Remove funding entry"
-                                  className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
+                      {fundings.length < 5 && (
+                        <button
+                          type="button"
+                          onClick={handleAddFunding}
+                          className="btn-outline px-3 py-1.5 text-xs"
+                        >
+                          <Plus className="w-3.5 h-3.5 text-[#1D63FF]" />
+                          <span>Add Funding ({fundings.length}/5)</span>
+                        </button>
+                      )}
                     </div>
 
-                    {/* Final Submission Review Summary */}
-                    <div className="rounded-2xl border border-[#1D63FF]/30 bg-[#081226] p-5 text-white space-y-4">
-                      <div className="flex items-center justify-between">
+                    <div className="space-y-3">
+                      {fundings.map((f, idx) => (
+                        <div
+                          key={idx}
+                          className="grid grid-cols-1 md:grid-cols-12 gap-3 items-center rounded-xl border border-slate-200 bg-[#F8FAFC] p-3.5"
+                        >
+                          <div className="md:col-span-4">
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Funding #{idx + 1} Organization *
+                            </label>
+                            <input
+                              type="text"
+                              required
+                              value={f.organization_name}
+                              onChange={(e) =>
+                                handleFundingChange(idx, 'organization_name', e.target.value)
+                              }
+                              placeholder="e.g. IGNITE / NIC / HEC"
+                              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs bg-white"
+                            />
+                          </div>
+
+                          <div className="md:col-span-4">
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Application Link (https://...) *
+                            </label>
+                            <input
+                              type="url"
+                              required
+                              value={f.application_url}
+                              onChange={(e) =>
+                                handleFundingChange(idx, 'application_url', e.target.value)
+                              }
+                              placeholder="https://..."
+                              className="w-full px-3 py-2 border border-slate-200 rounded-lg text-xs font-mono bg-white"
+                            />
+                          </div>
+
+                          <div className="md:col-span-3">
+                            <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                              Proof Screenshot *
+                            </label>
+                            <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 hover:border-[#1D63FF]">
+                              <span className="truncate">
+                                {f.screenshotFile
+                                  ? f.screenshotFile.name
+                                  : f.screenshot_url
+                                    ? 'Screenshot saved'
+                                    : 'Choose image...'}
+                              </span>
+                              <Upload className="h-3.5 w-3.5 shrink-0 text-[#1D63FF] ml-2" />
+                              <input
+                                type="file"
+                                accept=".jpg,.jpeg,.png,.webp"
+                                onChange={(e) =>
+                                  handleFundingChange(
+                                    idx,
+                                    'screenshotFile',
+                                    e.target.files?.[0] || null
+                                  )
+                                }
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="md:col-span-1 flex justify-end pt-4 md:pt-0">
+                            {fundings.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveFunding(idx)}
+                                title="Remove funding entry"
+                                className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* STEP 5: Final Submission Review */}
+                {activeStep === 5 && (
+                  <div className="space-y-5">
+                    <div className="rounded-2xl border border-[#1D63FF]/30 bg-[#081226] p-6 text-white space-y-5">
+                      <div className="flex items-center justify-between border-b border-white/10 pb-4">
                         <div>
-                          <h3 className="text-sm font-bold text-white">Final Submission Review</h3>
+                          <h3 className="text-base font-bold text-white">Final Submission Review</h3>
                           <p className="text-xs text-slate-300 mt-0.5">
-                            Verify every required deliverable before publishing to the showcase.
+                            Verify every required deliverable before publishing your project.
                           </p>
                         </div>
                         <span className="font-mono text-xs text-[#93C5FD]">
@@ -1610,31 +1618,61 @@ export const StudentDashboard = () => {
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-                        <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                          <div className="text-slate-400 text-[11px]">Project Info</div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                          <div className="text-slate-400 text-[11px]">Project Title</div>
                           <div className="font-semibold text-white truncate mt-1">
                             {formData.project_title || 'Missing title'}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                          <div className="text-slate-400 text-[11px]">Visual Showcase</div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                          <div className="text-slate-400 text-[11px]">Visual Gallery</div>
                           <div className="font-semibold text-white mt-1">
                             {workingImageUrl || workingImageFile ? 'Working Pic' : 'No Working Pic'} &bull;{' '}
-                            {readySlidesCount}/5 Slides
+                            {readySlidesCount}/5 Carousel Images
                           </div>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                          <div className="text-slate-400 text-[11px]">Video &amp; Files</div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                          <div className="text-slate-400 text-[11px]">Video &amp; Deliverables</div>
                           <div className="font-semibold text-white mt-1">
                             {videoFile || project?.video_file ? 'Video Ready' : 'Missing Video'}
+                            {documentFile || project?.srs_document_file ? ' • Docs' : ''}
+                            {codeFile || project?.code_archive_file ? ' • ZIP' : ''}
                           </div>
                         </div>
-                        <div className="rounded-xl border border-white/10 bg-white/5 p-3">
-                          <div className="text-slate-400 text-[11px]">Funding Entries</div>
+                        <div className="rounded-xl border border-white/10 bg-white/5 p-3.5">
+                          <div className="text-slate-400 text-[11px]">Funding Applications</div>
                           <div className="font-semibold text-white mt-1">
                             {fundings.length} Application{fundings.length > 1 ? 's' : ''}
                           </div>
                         </div>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3 text-xs">
+                      <h4 className="font-bold text-[#081226] uppercase tracking-wider text-[11px]">
+                        Included Funding Entries Summary
+                      </h4>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                        {fundings.map((f, idx) => (
+                          <div
+                            key={idx}
+                            className="rounded-xl border border-slate-200 bg-[#F8FAFC] p-3 space-y-1"
+                          >
+                            <div className="font-semibold text-[#081226] truncate">
+                              {idx + 1}. {f.organization_name}
+                            </div>
+                            <div className="font-mono text-[11px] text-[#1D63FF] truncate">
+                              {f.application_url}
+                            </div>
+                            <div className="text-[11px] text-slate-500">
+                              {f.screenshotFile
+                                ? `Proof: ${f.screenshotFile.name}`
+                                : f.screenshot_url
+                                  ? 'Proof screenshot ready'
+                                  : 'Missing screenshot'}
+                            </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
@@ -1657,7 +1695,7 @@ export const StudentDashboard = () => {
                 <div />
               )}
 
-              {activeStep < 4 ? (
+              {activeStep < 5 ? (
                 <button
                   type="button"
                   onClick={handleNextStep}

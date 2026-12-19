@@ -9,7 +9,6 @@ import {
   Code2,
   Eye,
   EyeOff,
-  GraduationCap,
   Hash,
   Lock,
   Mail,
@@ -95,14 +94,8 @@ export const StudentRegisterPage = () => {
         <div className="pointer-events-none absolute -top-20 -right-20 h-72 w-72 rounded-full bg-[#1D63FF]/20 blur-3xl" />
 
         <div className="relative z-10">
-          <Link to="/" className="flex items-center gap-2.5 group w-fit">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1D63FF] text-white shadow-sm group-hover:scale-105 transition-transform">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-base font-bold tracking-tight text-white">Campus.</span>
-              <span className="block text-xs font-medium text-slate-400">Project Portal</span>
-            </div>
+          <Link to="/" className="text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors">
+            Project Submission Portal
           </Link>
         </div>
 
@@ -172,11 +165,8 @@ export const StudentRegisterPage = () => {
             <span>Back to Showcase</span>
           </Link>
 
-          <Link to="/" className="flex lg:hidden items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1D63FF] text-white">
-              <GraduationCap className="h-4 w-4" />
-            </div>
-            <span className="text-sm font-bold text-[#081226]">Campus.</span>
+          <Link to="/" className="flex lg:hidden items-center text-sm font-bold text-[#081226]">
+            Project Submission Portal
           </Link>
         </div>
 

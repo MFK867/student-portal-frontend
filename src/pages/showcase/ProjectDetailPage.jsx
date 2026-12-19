@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
-  GraduationCap,
   Layers,
   User,
   Users,
@@ -70,14 +69,8 @@ export default function ProjectDetailPage() {
       {/* Sleek Horizontal Public Navigation */}
       <header className="sticky top-0 z-40 h-16 border-b border-white/10 bg-[#081226]/95 backdrop-blur-md text-white">
         <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link to="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1D63FF] text-white shadow-sm transition-transform duration-200 group-hover:scale-105">
-              <GraduationCap className="h-5 w-5" />
-            </div>
-            <div className="leading-tight">
-              <span className="block text-[15px] font-bold tracking-tight text-white">Campus.</span>
-              <span className="block text-[11px] font-medium text-slate-400">Project Portal</span>
-            </div>
+          <Link to="/" className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0">
+            Project Submission Portal
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
@@ -240,10 +233,10 @@ export default function ProjectDetailPage() {
                         </div>
                         <div>
                           <h2 className="text-sm font-bold text-[#081226]">
-                            Project Showcase Gallery
+                            5 Carousel Images
                           </h2>
                           <p className="text-xs text-slate-500">
-                            Interactive screenshots across interface and workflow views
+                            Interactive Carousel Images across interface and workflow views
                           </p>
                         </div>
                       </div>
@@ -342,9 +335,9 @@ export default function ProjectDetailPage() {
                       </h3>
                     </div>
                     <p className="text-xs leading-relaxed text-slate-600">
-                      Public visitors can inspect the project abstract, five-image showcase gallery,
-                      and walkthrough video. Documentation, source code archives, working snapshots,
-                      and funding proofs remain restricted to faculty evaluators and project owners.
+                      Public visitors can inspect the project abstract, five Carousel Images, and
+                      walkthrough video. Documentation, source code archives, working snapshots, and
+                      funding proofs remain restricted to faculty evaluators and project owners.
                     </p>
                   </div>
                 </div>
