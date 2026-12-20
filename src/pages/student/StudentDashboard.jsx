@@ -5,7 +5,9 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
+  Briefcase,
   CheckCircle2,
+  ChevronUp,
   Clock,
   Compass,
   Download,
@@ -14,6 +16,7 @@ import {
   FileArchive,
   FileText,
   Image as ImageIcon,
+  LayoutGrid,
   Lock,
   MessageSquare,
   PlayCircle,
@@ -1259,69 +1262,98 @@ export const StudentDashboard = () => {
               </div>
             </div>
 
-            {/* Desktop Vertical Step Navigation Sidebar */}
-            <div className="hidden lg:block surface-card overflow-hidden">
-              <div className="border-b border-slate-100 bg-[#081226] px-5 py-4 text-white space-y-2.5">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold tracking-tight">Submission Steps</span>
-                  <span className="font-mono text-[11px] text-[#93C5FD]">
-                    {activeStep} / {WORKSPACE_STEPS.length}
-                  </span>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-                  <div
-                    className="h-full rounded-full bg-[#1D63FF] transition-all duration-300"
-                    style={{ width: `${(activeStep / WORKSPACE_STEPS.length) * 100}%` }}
-                  />
-                </div>
-              </div>
+            {/* Desktop Tree-Connector Sidebar (Inspired by clean nested navigation) */}
+            <div className="hidden lg:block rounded-2xl bg-[#F2F4F7] border border-slate-200/80 p-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  if (project) {
+                    setIsEditing(false);
+                    setError('');
+                  } else {
+                    setActiveStep(1);
+                  }
+                }}
+                className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium text-slate-500 hover:text-[#081226] hover:bg-white/60 transition-colors"
+              >
+                <LayoutGrid className="w-4 h-4 text-slate-400" />
+                <span>{project ? 'Project Overview' : 'Workspace'}</span>
+              </button>
 
-              <nav className="p-2.5 space-y-1">
-                {WORKSPACE_STEPS.map((st) => {
-                  const isCurrent = activeStep === st.id;
-                  const isCompleted = activeStep > st.id;
-                  return (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => {
-                        if (st.id < activeStep || validateStep(activeStep)) {
-                          setActiveStep(st.id);
-                        }
-                      }}
-                      className={`w-full flex items-start gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${
-                        isCurrent
-                          ? 'bg-[#EFF6FF] border border-[#1D63FF]/30 shadow-sm'
-                          : 'border border-transparent hover:bg-slate-50'
-                      }`}
-                    >
-                      <div
-                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
-                          isCurrent
-                            ? 'bg-[#1D63FF] text-white'
-                            : isCompleted
-                              ? 'bg-[#081226] text-white'
-                              : 'bg-slate-100 text-slate-500 border border-slate-200'
-                        }`}
-                      >
-                        {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : st.id}
-                      </div>
-                      <div className="min-w-0">
-                        <div
-                          className={`text-xs font-bold ${
-                            isCurrent ? 'text-[#1D63FF]' : 'text-[#081226]'
-                          }`}
-                        >
-                          {st.title}
+              <div className="pt-1">
+                <div className="flex items-center justify-between px-2.5 py-2 text-sm font-semibold text-[#081226]">
+                  <div className="flex items-center gap-3">
+                    <Briefcase className="w-4 h-4 text-[#081226]" />
+                    <span>Submission</span>
+                  </div>
+                  <ChevronUp className="w-4 h-4 text-slate-500" />
+                </div>
+
+                {/* Vertical Tree Trunk + Curved L-Branches */}
+                <nav className="relative mt-1 ml-4 pl-5">
+                  <div className="space-y-1.5">
+                    {WORKSPACE_STEPS.map((st, idx) => {
+                      const isCurrent = activeStep === st.id;
+                      const isCompleted = activeStep > st.id;
+                      const isLast = idx === WORKSPACE_STEPS.length - 1;
+
+                      let badge = null;
+                      if (st.id === 2) badge = `${readySlidesCount}/5`;
+                      else if (st.id === 4) badge = String(fundings.length);
+
+                      return (
+                        <div key={st.id} className="relative flex items-center">
+                          {/* Vertical trunk segment */}
+                          {!isLast && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute -left-5 top-0 bottom-[-8px] w-px bg-slate-200"
+                            />
+                          )}
+                          {/* Curved elbow connector from trunk to item */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute -left-5 top-0 h-[22px] w-4 rounded-bl-xl border-b border-l border-slate-200"
+                          />
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (st.id < activeStep || validateStep(activeStep)) {
+                                setActiveStep(st.id);
+                              }
+                            }}
+                            className={`w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-all ${
+                              isCurrent
+                                ? 'bg-white text-[#081226] font-semibold shadow-[0_6px_18px_-6px_rgba(8,18,38,0.16)] border border-slate-200/70'
+                                : 'text-slate-500 font-medium hover:text-[#081226] hover:bg-white/50'
+                            }`}
+                          >
+                            <span className="truncate">{st.title}</span>
+
+                            <span className="flex items-center gap-1.5 shrink-0">
+                              {badge && (
+                                <span
+                                  className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-md px-1.5 text-[11px] font-semibold ${
+                                    st.id === 2
+                                      ? 'bg-[#DBEAFE] text-[#1D63FF]'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}
+                                >
+                                  {badge}
+                                </span>
+                              )}
+                              {isCompleted && (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-[#1D63FF]" />
+                              )}
+                            </span>
+                          </button>
                         </div>
-                        <div className="text-[11px] text-slate-500 leading-snug mt-0.5">
-                          {st.subtitle}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </nav>
+                      );
+                    })}
+                  </div>
+                </nav>
+              </div>
             </div>
           </aside>
 
