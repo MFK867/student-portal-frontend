@@ -31,15 +31,15 @@
   }
 
   .btn-electric {
-    @apply inline-flex items-center justify-center gap-2 bg-[#1D63FF] hover:bg-[#1552D9] disabled:bg-slate-300 text-white font-semibold rounded-xl shadow-[0_6px_18px_-6px_rgba(29,99,255,0.55)] transition-all duration-150 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm bg-[#1D63FF] hover:bg-[#1552D9] disabled:bg-slate-300 text-white font-semibold rounded-xl shadow-[0_6px_18px_-6px_rgba(29,99,255,0.55)] transition-all duration-150 active:scale-[0.98];
   }
 
   .btn-navy {
-    @apply inline-flex items-center justify-center gap-2 bg-[#081226] hover:bg-[#0E1D3D] disabled:bg-slate-300 text-white font-semibold rounded-xl shadow-sm transition-all duration-150 active:scale-[0.98];
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm bg-[#081226] hover:bg-[#0E1D3D] disabled:bg-slate-300 text-white font-semibold rounded-xl shadow-sm transition-all duration-150 active:scale-[0.98];
   }
 
   .btn-outline {
-    @apply inline-flex items-center justify-center gap-2 bg-white hover:bg-slate-50 text-[#0A162E] border border-slate-200 hover:border-slate-300 font-medium rounded-xl shadow-sm transition-all duration-150;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm bg-white hover:bg-slate-50 text-[#0A162E] border border-slate-200 hover:border-slate-300 font-medium rounded-xl shadow-sm transition-all duration-150;
   }
 }
 
