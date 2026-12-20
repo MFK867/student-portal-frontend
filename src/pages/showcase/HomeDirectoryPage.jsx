@@ -8,7 +8,6 @@ import {
   LayoutDashboard,
   LogOut,
   Search,
-  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -230,36 +229,27 @@ export default function HomeDirectoryPage() {
           </div>
         </motion.header>
 
-        {/* Hero Section Body */}
-        <section className="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-6 sm:pb-24 sm:pt-14 lg:px-8 lg:pb-28 lg:pt-16">
-          <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
-            {/* Hero Left Copy */}
-            <div className="lg:col-span-6 space-y-6">
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92, y: 12 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="inline-flex items-center gap-2 rounded-full border border-[#1D63FF]/35 bg-[#1D63FF]/15 px-3.5 py-1.5 text-xs font-medium text-[#BFDBFE]"
-              >
-                <span>BS Computer Science &bull; 5th Semester</span>
-              </motion.div>
-
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.45rem] lg:leading-[1.08]">
-                {['Where', 'Ideas', 'Become'].map((word, idx) => (
+        {/* Compact Header Banner */}
+        <section className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8">
+          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+            {/* Header Left: Concise Heading & CTA */}
+            <div className="lg:col-span-7 space-y-5">
+              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
+                {['Projects', 'for', 'BSCS'].map((word, idx) => (
                   <motion.span
                     key={word}
                     initial={
                       shouldReduceMotion
                         ? false
-                        : { opacity: 0, y: 24, filter: 'blur(6px)' }
+                        : { opacity: 0, y: 18, filter: 'blur(6px)' }
                     }
                     animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                     transition={{
-                      duration: 0.55,
-                      delay: 0.08 + idx * 0.09,
+                      duration: 0.45,
+                      delay: 0.06 + idx * 0.08,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="inline-block mr-2.5 sm:mr-3"
+                    className="inline-block mr-2.5"
                   >
                     {word}
                   </motion.span>
@@ -268,169 +258,124 @@ export default function HomeDirectoryPage() {
                   initial={
                     shouldReduceMotion
                       ? false
-                      : { opacity: 0, y: 26, filter: 'blur(8px)', scale: 0.96 }
+                      : { opacity: 0, y: 20, filter: 'blur(6px)' }
                   }
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)', scale: 1 }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
                   transition={{
-                    duration: 0.65,
-                    delay: 0.36,
+                    duration: 0.5,
+                    delay: 0.3,
                     ease: [0.22, 1, 0.36, 1],
                   }}
                   className="inline-block bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#1D63FF] bg-clip-text text-transparent"
                 >
-                  Innovation.
+                  5A 5B 5C
                 </motion.span>
               </h1>
 
-              <motion.p
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.42, ease: [0.22, 1, 0.36, 1] }}
-                className="max-w-xl text-base leading-relaxed text-slate-300 sm:text-lg"
-              >
-                A curated academic showcase of Web Technologies applications built by BS Computer
-                Science 5th Semester students across Sections 5A, 5B, and 5C — complete with five
-                Carousel Images, abstracts, and video walkthroughs.
-              </motion.p>
-
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1"
+                transition={{ duration: 0.45, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
               >
                 <motion.button
                   type="button"
                   whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                   onClick={() => scrollToExplore()}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
+                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
                 >
-                  <span>Explore Projects</span>
+                  <span>Start Exploring Projects</span>
                   <ArrowRight className="h-4 w-4 text-[#1D63FF]" />
                 </motion.button>
-                <motion.div
-                  whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                >
-                  <Link
-                    to={user ? (isStudent ? '/student/dashboard' : '/teacher/dashboard') : '/register'}
-                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
-                  >
-                    <Sparkles className="h-4 w-4 text-[#60A5FA]" />
-                    <span>{user ? 'Open Workspace' : 'Submit Your Project'}</span>
-                  </Link>
-                </motion.div>
               </motion.div>
             </div>
 
-            {/* Hero Right: Modern Layered Code-to-Showcase Architectural Visual (Zero Window/Info Boxes) */}
-            <div className="lg:col-span-6 relative flex items-center justify-center">
+            {/* Header Right: Compact Architectural Visual */}
+            <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end">
               <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.9, y: 28 }}
+                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 transition={{
                   type: 'spring',
-                  stiffness: 85,
+                  stiffness: 90,
                   damping: 17,
-                  delay: 0.18,
+                  delay: 0.16,
                 }}
                 style={
                   shouldReduceMotion
                     ? undefined
                     : {
                         transform: `perspective(1000px) rotateY(${
-                          mousePos.offsetX * 0.35
-                        }deg) rotateX(${-mousePos.offsetY * 0.35}deg)`,
+                          mousePos.offsetX * 0.28
+                        }deg) rotateX(${-mousePos.offsetY * 0.28}deg)`,
                         transition: 'transform 160ms ease-out',
                       }
                 }
-                className="relative w-full max-w-lg py-6"
+                className="relative w-full max-w-xs sm:max-w-sm py-2"
               >
-                {/* Concentric Rotating Orbital Rings */}
+                {/* Floating Compact Foreground Glass Card */}
                 <motion.div
-                  animate={shouldReduceMotion ? undefined : { rotate: 360 }}
-                  transition={{ duration: 42, repeat: Infinity, ease: 'linear' }}
-                  className="pointer-events-none absolute inset-4 rounded-full border border-[#1D63FF]/25"
-                />
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { rotate: -360 }}
-                  transition={{ duration: 30, repeat: Infinity, ease: 'linear' }}
-                  className="pointer-events-none absolute inset-12 rounded-full border border-dashed border-[#38BDF8]/20"
-                />
-
-                {/* Back Elevation Translucent Plane */}
-                <div className="pointer-events-none absolute -inset-x-2 top-10 bottom-10 -rotate-3 rounded-3xl border border-white/10 bg-[#1D63FF]/5 backdrop-blur-sm" />
-
-                {/* Floating Foreground Glass Canvas */}
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, -10, 0] }}
-                  transition={{ duration: 5.5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative overflow-hidden rounded-3xl border border-white/15 bg-[#0A162F]/80 p-6 sm:p-8 shadow-2xl shadow-[#1D63FF]/20 backdrop-blur-xl"
+                  animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+                  className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#0A162F]/85 p-4 shadow-xl shadow-[#1D63FF]/15 backdrop-blur-xl"
                 >
-                  {/* Animated Top Accent Line */}
                   <motion.div
                     initial={shouldReduceMotion ? false : { scaleX: 0 }}
                     animate={{ scaleX: 1 }}
-                    transition={{ duration: 0.9, delay: 0.35, ease: [0.22, 1, 0.36, 1] }}
-                    className="origin-left h-0.5 w-full bg-gradient-to-r from-[#1D63FF] via-[#38BDF8] to-transparent mb-6"
+                    transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                    className="origin-left h-0.5 w-full bg-gradient-to-r from-[#1D63FF] via-[#38BDF8] to-transparent mb-3"
                   />
 
                   {featuredPreview && featuredPreview.title_image_url ? (
-                    <div className="space-y-4">
-                      <div className="aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/10 bg-[#050B18]">
+                    <div className="flex items-center gap-3">
+                      <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#050B18]">
                         <img
                           src={resolveImageUrl(featuredPreview.title_image_url)}
                           alt={featuredPreview.project_title}
                           className="h-full w-full object-cover"
                         />
                       </div>
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="truncate text-sm font-bold text-white">
-                            {featuredPreview.project_title}
-                          </h3>
-                          <p className="truncate text-xs text-slate-400">
-                            {featuredPreview.student_owner?.name || 'BS-CS Student'} &bull; Section{' '}
-                            {featuredPreview.student_profile?.section || '5A'}
-                          </p>
-                        </div>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-xs font-bold text-white">
+                          {featuredPreview.project_title}
+                        </h3>
+                        <p className="truncate text-[11px] text-slate-400 mt-0.5">
+                          {featuredPreview.student_owner?.name || 'BS-CS Student'} &bull;{' '}
+                          {featuredPreview.student_profile?.section || '5A'}
+                        </p>
                         <Link
                           to={`/projects/${featuredPreview.id}`}
-                          className="shrink-0 rounded-xl bg-[#1D63FF] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#1552D9] transition-colors"
+                          className="inline-block mt-1.5 text-[11px] font-semibold text-[#60A5FA] hover:underline"
                         >
-                          View &rarr;
+                          View Project &rarr;
                         </Link>
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4 font-mono text-[11px] sm:text-[13px] leading-relaxed overflow-x-auto">
-                      <div className="flex items-center justify-between text-[11px] uppercase tracking-widest text-slate-400">
-                        <span>Web Technologies</span>
-                        <span className="text-[#60A5FA]">BS-CS &bull; Sem 05</span>
+                    <div className="space-y-2.5 font-mono text-[11px] leading-snug overflow-x-auto">
+                      <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-slate-400">
+                        <span>BS-CS Showcase</span>
+                        <span className="text-[#60A5FA]">5A &bull; 5B &bull; 5C</span>
                       </div>
 
-                      <div className="space-y-2.5 text-slate-200">
+                      <div className="space-y-1 text-slate-200">
                         {[
-                          { num: '01', text: 'const showcase = createPortal({', color: 'text-[#93C5FD]' },
-                          { num: '02', text: "  sections: ['5A', '5B', '5C'],", color: 'text-[#38BDF8]' },
-                          { num: '03', text: '  carouselImages: 5,', color: 'text-slate-100' },
-                          { num: '04', text: '  videoWalkthrough: true,', color: 'text-slate-100' },
-                          { num: '05', text: '  evaluationRubric: 50', color: 'text-[#60A5FA]' },
-                          { num: '06', text: '});', color: 'text-[#93C5FD]' },
+                          { num: '01', text: 'const sections = ["5A", "5B", "5C"];', color: 'text-[#38BDF8]' },
+                          { num: '02', text: 'const carouselImages = 5;', color: 'text-slate-100' },
+                          { num: '03', text: 'const rubricMarks = 50;', color: 'text-[#93C5FD]' },
                         ].map((line, i) => (
                           <motion.div
                             key={line.num}
-                            initial={shouldReduceMotion ? false : { opacity: 0, x: -14 }}
+                            initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
                             animate={{ opacity: 1, x: 0 }}
                             transition={{
-                              duration: 0.4,
-                              delay: 0.35 + i * 0.1,
+                              duration: 0.35,
+                              delay: 0.25 + i * 0.08,
                               ease: [0.22, 1, 0.36, 1],
                             }}
-                            className="flex items-center gap-4"
+                            className="flex items-center gap-3"
                           >
-                            <span className="w-5 text-right text-[11px] text-slate-600 select-none">
+                            <span className="w-4 text-right text-[10px] text-slate-600 select-none">
                               {line.num}
                             </span>
                             <span className={line.color}>{line.text}</span>
@@ -438,22 +383,20 @@ export default function HomeDirectoryPage() {
                         ))}
                       </div>
 
-                      {/* Animated Wave Bars Visualization */}
-                      <div className="flex items-end gap-1.5 pt-2 h-10">
-                        {[36, 62, 48, 84, 54, 92, 68, 44, 76, 58].map((heightPct, idx) => (
+                      <div className="flex items-end gap-1 pt-1 h-5">
+                        {[38, 65, 48, 86, 56, 90, 62, 46].map((heightPct, idx) => (
                           <motion.span
                             key={idx}
-                            initial={shouldReduceMotion ? false : { scaleY: 0.2, opacity: 0.3 }}
                             animate={
                               shouldReduceMotion
                                 ? { scaleY: 1, opacity: 0.8 }
                                 : { scaleY: [0.35, 1, 0.45], opacity: [0.45, 0.95, 0.45] }
                             }
                             transition={{
-                              duration: 2.2 + (idx % 3) * 0.45,
+                              duration: 2 + (idx % 3) * 0.4,
                               repeat: Infinity,
                               ease: 'easeInOut',
-                              delay: idx * 0.12,
+                              delay: idx * 0.1,
                             }}
                             style={{ height: `${heightPct}%` }}
                             className="flex-1 origin-bottom rounded-full bg-gradient-to-t from-[#1D63FF] to-[#38BDF8]"
@@ -466,16 +409,6 @@ export default function HomeDirectoryPage() {
               </motion.div>
             </div>
           </div>
-
-          {/* Animated Horizon Accent Sweep */}
-          {!shouldReduceMotion && (
-            <motion.div
-              initial={{ scaleX: 0, opacity: 0 }}
-              animate={{ scaleX: 1, opacity: 1 }}
-              transition={{ duration: 1.1, delay: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="origin-center mt-10 h-px w-full bg-gradient-to-r from-transparent via-[#1D63FF]/60 to-transparent"
-            />
-          )}
         </section>
       </div>
 

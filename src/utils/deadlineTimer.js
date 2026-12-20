@@ -36,7 +36,7 @@ export function formatTimerParts(totalSeconds) {
 }
 
 export function formatDeadlinePkt(isoString) {
-  if (!isoString) return 'Dec 20, 2026, 11:00 PM PKT';
+  if (!isoString) return 'Dec 21, 2026, 12:00 PM PKT';
   const d = new Date(isoString);
   if (Number.isNaN(d.getTime())) return isoString;
   try {
