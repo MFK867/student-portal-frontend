@@ -674,38 +674,35 @@ export const StudentDashboard = () => {
   }
 
   const studentProfile = user?.student_profile;
+  const firstName = (user?.name || 'Student').trim().split(/\s+/)[0];
   const readySlidesCount = CAROUSEL_SLOTS.filter(
     (s) => carouselUrls[s.slot] || carouselFiles[s.slot]
   ).length;
+  const completionPct = project && !isEditing ? 100 : Math.round((activeStep / WORKSPACE_STEPS.length) * 100);
+  const currentStepMeta = WORKSPACE_STEPS[activeStep - 1] || WORKSPACE_STEPS[0];
+  const timerClock = deadlineState?.isEnabled
+    ? `${timerParts.hours}:${timerParts.minutes}:${timerParts.seconds}`
+    : 'Open';
 
   return (
     <div className="space-y-6">
-      {/* Top Studio Header */}
-      <div className="surface-card p-5 sm:p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      {/* Clean Personalized Header matching Screenshot Aesthetic */}
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div className="space-y-1">
-          <h1 className="text-xl font-extrabold tracking-tight text-[#081226]">
-            Student Project Workspace
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#081226]">
+            Welcome back, {firstName}.
           </h1>
-          <p className="text-xs text-slate-500">
-            <span className="font-semibold text-[#081226]">{user?.name}</span> &bull;{' '}
-            <span className="font-mono">{studentProfile?.student_id || 'Student ID'}</span> &bull;{' '}
-            Section <span className="font-semibold text-[#081226]">{studentProfile?.section || '5A'}</span>
-            {studentProfile?.cgpa !== null && studentProfile?.cgpa !== undefined && (
-              <>
-                {' '}
-                &bull; CGPA{' '}
-                <span className="font-mono font-semibold text-[#081226]">
-                  {Number(studentProfile.cgpa).toFixed(2)}
-                </span>
-              </>
-            )}
+          <p className="text-sm text-slate-500">
+            {project && !isEditing
+              ? `Submitted by ${user?.name} (${studentProfile?.student_id || 'Student'} • Section ${studentProfile?.section || '5A'})`
+              : "Let's get your semester project ready for submission."}
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <Link to="/" className="btn-outline px-3.5 py-2 text-xs">
-            <Compass className="w-3.5 h-3.5 text-[#1D63FF]" />
-            <span>Explore Showcase</span>
+          <Link to="/" className="btn-outline px-4 py-2 text-xs font-semibold">
+            <Compass className="w-3.5 h-3.5 text-slate-600" />
+            <span>Showcase</span>
           </Link>
 
           {project && !isEditing && !project.is_locked && !isDeadlineClosed && (
@@ -724,76 +721,70 @@ export const StudentDashboard = () => {
         </div>
       </div>
 
-      {/* Live Submission Countdown Timer Banner */}
-      {deadlineState && (
-        <div
-          className={`rounded-2xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
-            isDeadlineClosed
-              ? 'border-rose-300 bg-rose-950 text-white'
-              : 'border-[#1D63FF]/30 bg-[#081226] text-white'
-          }`}
-        >
-          <div className="space-y-1">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
-              {isDeadlineClosed ? <Lock className="w-4 h-4 text-rose-300" /> : <Timer className="w-4 h-4 text-[#60A5FA]" />}
-              <span>
-                {!deadlineState.isEnabled
-                  ? 'Submission Timer (Flexible / Open)'
-                  : isDeadlineClosed
-                    ? 'Submission Window Closed'
-                    : 'Project Submission Countdown Timer'}
-              </span>
-            </div>
-            <p className="text-xs text-slate-300">
-              Deadline:{' '}
-              <span className="font-semibold text-white">
-                {formatDeadlinePkt(deadlineState.deadlineIso)}
-              </span>
-              {isDeadlineClosed
-                ? ' — Uploading new projects, files, or edits is now locked.'
-                : deadlineState.isEnabled
-                  ? ' — Complete all uploads and final submit before the timer reaches zero.'
-                  : ' — Deadline enforcement is currently paused by faculty.'}
-            </p>
+      {/* 3 Clean Summary Metric Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {/* Card 1: Submission Status */}
+        <div className="surface-card p-5 space-y-1.5">
+          <span className="block text-xs font-medium text-slate-500">Submission status</span>
+          <div className="text-xl font-bold tracking-tight text-[#081226]">
+            {isDeadlineClosed && (!project || isEditing)
+              ? 'Closed'
+              : project && !isEditing
+                ? project.review?.review_status || 'Submitted'
+                : 'In progress'}
           </div>
-
-          {deadlineState.isEnabled && (
-            <div className="grid grid-flow-col auto-cols-fr gap-2 sm:gap-2.5 flex-shrink-0 font-mono w-full sm:w-auto">
-              {timerParts.days > 0 && (
-                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-center min-w-[54px]">
-                  <span className="block text-lg font-extrabold leading-none text-white">
-                    {String(timerParts.days).padStart(2, '0')}
-                  </span>
-                  <span className="block text-[9px] uppercase tracking-wider text-slate-300 mt-1">
-                    Days
-                  </span>
-                </div>
-              )}
-              {[
-                { label: 'Hours', val: timerParts.hours },
-                { label: 'Mins', val: timerParts.minutes },
-                { label: 'Secs', val: timerParts.seconds },
-              ].map((unit) => (
-                <div
-                  key={unit.label}
-                  className={`rounded-xl border px-3 py-2 text-center min-w-[56px] ${
-                    isDeadlineClosed
-                      ? 'border-rose-400/30 bg-rose-900/40'
-                      : 'border-white/15 bg-white/10'
-                  }`}
-                >
-                  <span className="block text-lg font-extrabold leading-none text-white">
-                    {unit.val}
-                  </span>
-                  <span className="block text-[9px] uppercase tracking-wider text-slate-300 mt-1">
-                    {unit.label}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+          <span className="block text-xs text-slate-500">
+            {isDeadlineClosed && (!project || isEditing)
+              ? 'Uploads locked after deadline'
+              : project && !isEditing
+                ? `${project.submission_code} • Section ${studentProfile?.section || '5A'}`
+                : project
+                  ? 'Editing submission'
+                  : 'Draft submission'}
+          </span>
         </div>
-      )}
+
+        {/* Card 2: Completion Progress */}
+        <div className="surface-card p-5 space-y-2.5">
+          <span className="block text-xs font-medium text-slate-500">Completion</span>
+          <div className="text-xl font-bold font-mono tracking-tight text-[#081226]">
+            {completionPct}%
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="h-full rounded-full bg-[#1D63FF] transition-all duration-300"
+              style={{ width: `${completionPct}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Card 3: Time Remaining Countdown */}
+        <div className="surface-card p-5 space-y-1.5">
+          <span className="block text-xs font-medium text-slate-500">Time remaining</span>
+          <div
+            className={`text-xl font-bold font-mono tracking-tight ${
+              isDeadlineClosed
+                ? 'text-rose-600'
+                : deadlineState?.isEnabled
+                  ? 'text-[#C2410C]'
+                  : 'text-[#081226]'
+            }`}
+          >
+            {deadlineState
+              ? timerParts.days > 0 && deadlineState.isEnabled
+                ? `${timerParts.days}d ${timerClock}`
+                : timerClock
+              : 'Loading...'}
+          </div>
+          <span className="block text-xs text-slate-500 truncate">
+            {deadlineState
+              ? isDeadlineClosed
+                ? `Closed (${formatDeadlinePkt(deadlineState.deadlineIso)})`
+                : `Due ${formatDeadlinePkt(deadlineState.deadlineIso)}`
+              : 'Checking deadline...'}
+          </span>
+        </div>
+      </div>
 
       {/* Global Alerts */}
       {error && (
@@ -1203,27 +1194,28 @@ export const StudentDashboard = () => {
           </p>
         </div>
       ) : (
-        /* STATE B: Left Step Sidebar + Main Submission Workspace */
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* LEFT SIDEBAR: Vertical Stepper on Desktop, Scrollable Strip on Mobile */}
-          <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-3">
-            {/* Mobile Compact Progress + Horizontal Step Pills */}
-            <div className="lg:hidden surface-card p-4 space-y-3">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-[#081226]">
-                  Step {activeStep} of {WORKSPACE_STEPS.length}
-                </span>
-                <span className="font-medium text-[#1D63FF]">
-                  {WORKSPACE_STEPS[activeStep - 1]?.title}
-                </span>
+        /* STATE B: Clean Numbered Left Card + Main Form Card (matching reference screenshot) */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* LEFT SIDEBAR: Clean "Your submission" Numbered Card */}
+          <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20">
+            <div className="surface-card p-4 sm:p-5 space-y-3">
+              <div className="flex items-center justify-between px-1">
+                <h2 className="text-sm font-bold text-[#081226]">Your submission</h2>
+                {project && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditing(false);
+                      setError('');
+                    }}
+                    className="text-xs font-medium text-[#1D63FF] hover:underline"
+                  >
+                    Overview
+                  </button>
+                )}
               </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
-                <div
-                  className="h-full rounded-full bg-[#1D63FF] transition-all duration-300"
-                  style={{ width: `${(activeStep / WORKSPACE_STEPS.length) * 100}%` }}
-                />
-              </div>
-              <div className="flex gap-2 overflow-x-auto pb-1">
+
+              <nav className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0">
                 {WORKSPACE_STEPS.map((st) => {
                   const isCurrent = activeStep === st.id;
                   const isCompleted = activeStep > st.id;
@@ -1236,137 +1228,43 @@ export const StudentDashboard = () => {
                           setActiveStep(st.id);
                         }
                       }}
-                      className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                      className={`flex shrink-0 lg:w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs transition-all whitespace-nowrap lg:whitespace-normal ${
                         isCurrent
-                          ? 'border-[#1D63FF] bg-[#EFF6FF] text-[#1D63FF]'
-                          : isCompleted
-                            ? 'border-slate-200 bg-white text-[#081226]'
-                            : 'border-slate-200 bg-[#F8FAFC] text-slate-600'
+                          ? 'bg-[#EFF6FF] text-[#1D63FF] font-semibold'
+                          : 'text-slate-600 font-medium hover:bg-slate-50 hover:text-[#081226]'
                       }`}
                     >
                       <span
-                        className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
                           isCurrent
                             ? 'bg-[#1D63FF] text-white'
                             : isCompleted
                               ? 'bg-[#081226] text-white'
-                              : 'bg-slate-200 text-slate-600'
+                              : 'bg-slate-100 text-slate-500'
                         }`}
                       >
-                        {isCompleted ? <CheckCircle2 className="h-3 w-3" /> : st.id}
+                        {isCompleted ? <CheckCircle2 className="h-3.5 w-3.5" /> : st.id}
                       </span>
-                      <span>{st.title}</span>
+                      <span className="truncate">{st.title}</span>
                     </button>
                   );
                 })}
-              </div>
-            </div>
-
-            {/* Desktop Tree-Connector Sidebar (Inspired by clean nested navigation) */}
-            <div className="hidden lg:block rounded-2xl bg-[#F2F4F7] border border-slate-200/80 p-4 space-y-2">
-              <button
-                type="button"
-                onClick={() => {
-                  if (project) {
-                    setIsEditing(false);
-                    setError('');
-                  } else {
-                    setActiveStep(1);
-                  }
-                }}
-                className="w-full flex items-center gap-3 px-2.5 py-2 rounded-xl text-sm font-medium text-slate-500 hover:text-[#081226] hover:bg-white/60 transition-colors"
-              >
-                <LayoutGrid className="w-4 h-4 text-slate-400" />
-                <span>{project ? 'Project Overview' : 'Workspace'}</span>
-              </button>
-
-              <div className="pt-1">
-                <div className="flex items-center justify-between px-2.5 py-2 text-sm font-semibold text-[#081226]">
-                  <div className="flex items-center gap-3">
-                    <Briefcase className="w-4 h-4 text-[#081226]" />
-                    <span>Submission</span>
-                  </div>
-                  <ChevronUp className="w-4 h-4 text-slate-500" />
-                </div>
-
-                {/* Vertical Tree Trunk + Curved L-Branches */}
-                <nav className="relative mt-1 ml-4 pl-5">
-                  <div className="space-y-1.5">
-                    {WORKSPACE_STEPS.map((st, idx) => {
-                      const isCurrent = activeStep === st.id;
-                      const isCompleted = activeStep > st.id;
-                      const isLast = idx === WORKSPACE_STEPS.length - 1;
-
-                      let badge = null;
-                      if (st.id === 2) badge = `${readySlidesCount}/5`;
-                      else if (st.id === 4) badge = String(fundings.length);
-
-                      return (
-                        <div key={st.id} className="relative flex items-center">
-                          {/* Vertical trunk segment */}
-                          {!isLast && (
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute -left-5 top-0 bottom-[-8px] w-px bg-slate-200"
-                            />
-                          )}
-                          {/* Curved elbow connector from trunk to item */}
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute -left-5 top-0 h-[22px] w-4 rounded-bl-xl border-b border-l border-slate-200"
-                          />
-
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (st.id < activeStep || validateStep(activeStep)) {
-                                setActiveStep(st.id);
-                              }
-                            }}
-                            className={`w-full flex items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-[13px] transition-all ${
-                              isCurrent
-                                ? 'bg-white text-[#081226] font-semibold shadow-[0_6px_18px_-6px_rgba(8,18,38,0.16)] border border-slate-200/70'
-                                : 'text-slate-500 font-medium hover:text-[#081226] hover:bg-white/50'
-                            }`}
-                          >
-                            <span className="truncate">{st.title}</span>
-
-                            <span className="flex items-center gap-1.5 shrink-0">
-                              {badge && (
-                                <span
-                                  className={`inline-flex h-5 min-w-[22px] items-center justify-center rounded-md px-1.5 text-[11px] font-semibold ${
-                                    st.id === 2
-                                      ? 'bg-[#DBEAFE] text-[#1D63FF]'
-                                      : 'bg-amber-100 text-amber-800'
-                                  }`}
-                                >
-                                  {badge}
-                                </span>
-                              )}
-                              {isCompleted && (
-                                <CheckCircle2 className="h-3.5 w-3.5 text-[#1D63FF]" />
-                              )}
-                            </span>
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </nav>
-              </div>
+              </nav>
             </div>
           </aside>
 
           {/* RIGHT MAIN WORKSPACE FORM */}
-          <div className="lg:col-span-8 xl:col-span-9 min-w-0 surface-card p-4 sm:p-6 lg:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-5">
-              <div>
-                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#081226]">
-                  {project ? 'Edit Project Submission' : 'Submit Semester Project'}
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0 surface-card p-5 sm:p-7 space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-3 border-b border-slate-100 pb-5">
+              <div className="space-y-1">
+                <span className="block font-mono text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  STEP {String(activeStep).padStart(2, '0')} / {String(WORKSPACE_STEPS.length).padStart(2, '0')}
+                </span>
+                <h2 className="text-xl font-bold tracking-tight text-[#081226]">
+                  {currentStepMeta.title}
                 </h2>
-                <p className="text-xs text-slate-500 mt-1">
-                  Complete all five structured steps to submit or update your BS-CS 5th Semester
-                  project deliverables.
+                <p className="text-xs sm:text-sm text-slate-500">
+                  {currentStepMeta.subtitle}
                 </p>
               </div>
               {project && (
