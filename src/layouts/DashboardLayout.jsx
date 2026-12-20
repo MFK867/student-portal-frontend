@@ -4,10 +4,10 @@ import Navbar from '../components/Navbar';
 
 export const DashboardLayout = () => {
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col text-[#0A162E] antialiased">
+    <div className="min-h-screen bg-[#F8FAFC] flex flex-col text-[#0A162E] antialiased overflow-x-hidden">
       <Navbar />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 min-w-0">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-3 sm:px-6 py-5 sm:py-8 min-w-0">
         <Outlet />
       </main>
 

@@ -372,7 +372,7 @@ export const TeacherDashboard = () => {
         className="surface-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
       >
         <div className="space-y-1">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#081226]">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-[#081226]">
             <Timer className="w-4 h-4 text-[#1D63FF]" />
             <span>Submission Deadline Timer Option</span>
             {deadlineState && (
@@ -401,12 +401,12 @@ export const TeacherDashboard = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto">
           <input
             type="datetime-local"
             value={deadlineInput}
             onChange={(e) => setDeadlineInput(e.target.value)}
-            className="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:border-[#1D63FF] focus:outline-none font-mono"
+            className="w-full sm:w-auto px-3 py-2 border border-slate-200 rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:border-[#1D63FF] focus:outline-none font-mono"
           />
 
           <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
@@ -422,7 +422,7 @@ export const TeacherDashboard = () => {
           <button
             type="submit"
             disabled={savingDeadline}
-            className="btn-electric px-4 py-2 text-xs"
+            className="btn-electric w-full sm:w-auto px-4 py-2 text-xs"
           >
             {savingDeadline ? 'Saving...' : 'Update Timer'}
           </button>

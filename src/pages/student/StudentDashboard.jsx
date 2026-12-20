@@ -755,7 +755,7 @@ export const StudentDashboard = () => {
           </div>
 
           {deadlineState.isEnabled && (
-            <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 font-mono">
+            <div className="grid grid-flow-col auto-cols-fr gap-2 sm:gap-2.5 flex-shrink-0 font-mono w-full sm:w-auto">
               {timerParts.days > 0 && (
                 <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-center min-w-[54px]">
                   <span className="block text-lg font-extrabold leading-none text-white">
@@ -1200,75 +1200,158 @@ export const StudentDashboard = () => {
           </p>
         </div>
       ) : (
-        /* STATE B: 5-Step Guided Submission Workspace */
-        <div className="surface-card p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-5">
-            <div>
-              <h2 className="text-xl font-extrabold tracking-tight text-[#081226]">
-                {project ? 'Edit Project Submission' : 'Submit Semester Project'}
-              </h2>
-              <p className="text-xs text-slate-500 mt-1">
-                Complete all five structured steps to submit or update your BS-CS 5th Semester
-                project deliverables.
-              </p>
+        /* STATE B: Left Step Sidebar + Main Submission Workspace */
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* LEFT SIDEBAR: Vertical Stepper on Desktop, Scrollable Strip on Mobile */}
+          <aside className="lg:col-span-4 xl:col-span-3 lg:sticky lg:top-20 space-y-3">
+            {/* Mobile Compact Progress + Horizontal Step Pills */}
+            <div className="lg:hidden surface-card p-4 space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-bold text-[#081226]">
+                  Step {activeStep} of {WORKSPACE_STEPS.length}
+                </span>
+                <span className="font-medium text-[#1D63FF]">
+                  {WORKSPACE_STEPS[activeStep - 1]?.title}
+                </span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                <div
+                  className="h-full rounded-full bg-[#1D63FF] transition-all duration-300"
+                  style={{ width: `${(activeStep / WORKSPACE_STEPS.length) * 100}%` }}
+                />
+              </div>
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                {WORKSPACE_STEPS.map((st) => {
+                  const isCurrent = activeStep === st.id;
+                  const isCompleted = activeStep > st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        if (st.id < activeStep || validateStep(activeStep)) {
+                          setActiveStep(st.id);
+                        }
+                      }}
+                      className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold whitespace-nowrap transition-all ${
+                        isCurrent
+                          ? 'border-[#1D63FF] bg-[#EFF6FF] text-[#1D63FF]'
+                          : isCompleted
+                            ? 'border-slate-200 bg-white text-[#081226]'
+                            : 'border-slate-200 bg-[#F8FAFC] text-slate-600'
+                      }`}
+                    >
+                      <span
+                        className={`flex h-5 w-5 items-center justify-center rounded-md text-[10px] font-bold ${
+                          isCurrent
+                            ? 'bg-[#1D63FF] text-white'
+                            : isCompleted
+                              ? 'bg-[#081226] text-white'
+                              : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {isCompleted ? <CheckCircle2 className="h-3 w-3" /> : st.id}
+                      </span>
+                      <span>{st.title}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            {project && (
-              <button
-                type="button"
-                onClick={() => {
-                  setIsEditing(false);
-                  setError('');
-                }}
-                className="btn-outline px-3.5 py-1.5 text-xs"
-              >
-                Cancel Edit
-              </button>
-            )}
-          </div>
 
-          {/* Interactive Progress Stepper */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {WORKSPACE_STEPS.map((st) => {
-              const isCurrent = activeStep === st.id;
-              const isCompleted = activeStep > st.id;
-              return (
+            {/* Desktop Vertical Step Navigation Sidebar */}
+            <div className="hidden lg:block surface-card overflow-hidden">
+              <div className="border-b border-slate-100 bg-[#081226] px-5 py-4 text-white space-y-2.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-bold tracking-tight">Submission Steps</span>
+                  <span className="font-mono text-[11px] text-[#93C5FD]">
+                    {activeStep} / {WORKSPACE_STEPS.length}
+                  </span>
+                </div>
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#1D63FF] transition-all duration-300"
+                    style={{ width: `${(activeStep / WORKSPACE_STEPS.length) * 100}%` }}
+                  />
+                </div>
+              </div>
+
+              <nav className="p-2.5 space-y-1">
+                {WORKSPACE_STEPS.map((st) => {
+                  const isCurrent = activeStep === st.id;
+                  const isCompleted = activeStep > st.id;
+                  return (
+                    <button
+                      key={st.id}
+                      type="button"
+                      onClick={() => {
+                        if (st.id < activeStep || validateStep(activeStep)) {
+                          setActiveStep(st.id);
+                        }
+                      }}
+                      className={`w-full flex items-start gap-3 rounded-xl px-3.5 py-3 text-left transition-all ${
+                        isCurrent
+                          ? 'bg-[#EFF6FF] border border-[#1D63FF]/30 shadow-sm'
+                          : 'border border-transparent hover:bg-slate-50'
+                      }`}
+                    >
+                      <div
+                        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold transition-colors ${
+                          isCurrent
+                            ? 'bg-[#1D63FF] text-white'
+                            : isCompleted
+                              ? 'bg-[#081226] text-white'
+                              : 'bg-slate-100 text-slate-500 border border-slate-200'
+                        }`}
+                      >
+                        {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : st.id}
+                      </div>
+                      <div className="min-w-0">
+                        <div
+                          className={`text-xs font-bold ${
+                            isCurrent ? 'text-[#1D63FF]' : 'text-[#081226]'
+                          }`}
+                        >
+                          {st.title}
+                        </div>
+                        <div className="text-[11px] text-slate-500 leading-snug mt-0.5">
+                          {st.subtitle}
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          </aside>
+
+          {/* RIGHT MAIN WORKSPACE FORM */}
+          <div className="lg:col-span-8 xl:col-span-9 min-w-0 surface-card p-4 sm:p-6 lg:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-slate-100 pb-5">
+              <div>
+                <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-[#081226]">
+                  {project ? 'Edit Project Submission' : 'Submit Semester Project'}
+                </h2>
+                <p className="text-xs text-slate-500 mt-1">
+                  Complete all five structured steps to submit or update your BS-CS 5th Semester
+                  project deliverables.
+                </p>
+              </div>
+              {project && (
                 <button
-                  key={st.id}
                   type="button"
                   onClick={() => {
-                    if (st.id < activeStep || validateStep(activeStep)) {
-                      setActiveStep(st.id);
-                    }
+                    setIsEditing(false);
+                    setError('');
                   }}
-                  className={`flex items-center gap-3 rounded-xl border p-3.5 text-left transition-all ${
-                    isCurrent
-                      ? 'border-[#1D63FF] bg-[#EFF6FF] shadow-sm'
-                      : isCompleted
-                        ? 'border-slate-200 bg-white hover:border-[#1D63FF]/50'
-                        : 'border-slate-200 bg-[#F8FAFC] hover:bg-white'
-                  }`}
+                  className="btn-outline px-3.5 py-1.5 text-xs"
                 >
-                  <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold ${
-                      isCurrent
-                        ? 'bg-[#1D63FF] text-white'
-                        : isCompleted
-                          ? 'bg-[#081226] text-white'
-                          : 'bg-slate-200 text-slate-600'
-                    }`}
-                  >
-                    {isCompleted ? <CheckCircle2 className="h-4 w-4" /> : st.id}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-bold text-[#081226] truncate">{st.title}</div>
-                    <div className="text-[11px] text-slate-500 truncate">{st.subtitle}</div>
-                  </div>
+                  Cancel Edit
                 </button>
-              );
-            })}
-          </div>
+              )}
+            </div>
 
-          <form onSubmit={handleSubmitProject} className="space-y-6">
+            <form onSubmit={handleSubmitProject} className="space-y-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeStep}
@@ -1528,7 +1611,7 @@ export const StudentDashboard = () => {
                         </label>
                       </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                         {CAROUSEL_SLOTS.map((slotDef) => {
                           const fileObj = carouselFiles[slotDef.slot];
                           const savedUrl = carouselUrls[slotDef.slot];
@@ -1877,7 +1960,8 @@ export const StudentDashboard = () => {
                 </button>
               )}
             </div>
-          </form>
+            </form>
+          </div>
         </div>
       )}
     </div>

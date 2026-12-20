@@ -136,7 +136,7 @@ export default function HomeDirectoryPage() {
   const featuredPreview = allProjects[0] || null;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden">
       {/* Unified Seamless Midnight Navy Navbar + Hero */}
       <div
         ref={heroRef}
@@ -244,7 +244,7 @@ export default function HomeDirectoryPage() {
                 <span>BS Computer Science &bull; 5th Semester</span>
               </motion.div>
 
-              <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.45rem] lg:leading-[1.08]">
+              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-[3.45rem] lg:leading-[1.08]">
                 {['Where', 'Ideas', 'Become'].map((word, idx) => (
                   <motion.span
                     key={word}
@@ -259,7 +259,7 @@ export default function HomeDirectoryPage() {
                       delay: 0.08 + idx * 0.09,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="inline-block mr-3"
+                    className="inline-block mr-2.5 sm:mr-3"
                   >
                     {word}
                   </motion.span>
@@ -297,14 +297,14 @@ export default function HomeDirectoryPage() {
                 initial={shouldReduceMotion ? false : { opacity: 0, y: 18 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.52, ease: [0.22, 1, 0.36, 1] }}
-                className="flex flex-wrap items-center gap-3 pt-1"
+                className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1"
               >
                 <motion.button
                   type="button"
                   whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
                   whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
                   onClick={() => scrollToExplore()}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
                 >
                   <span>Explore Projects</span>
                   <ArrowRight className="h-4 w-4 text-[#1D63FF]" />
@@ -315,7 +315,7 @@ export default function HomeDirectoryPage() {
                 >
                   <Link
                     to={user ? (isStudent ? '/student/dashboard' : '/teacher/dashboard') : '/register'}
-                    className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                    className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/5 px-5 py-3 text-sm font-semibold text-white hover:bg-white/10 transition-colors"
                   >
                     <Sparkles className="h-4 w-4 text-[#60A5FA]" />
                     <span>{user ? 'Open Workspace' : 'Submit Your Project'}</span>
@@ -404,7 +404,7 @@ export default function HomeDirectoryPage() {
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-5 font-mono text-xs sm:text-[13px] leading-relaxed">
+                    <div className="space-y-4 font-mono text-[11px] sm:text-[13px] leading-relaxed overflow-x-auto">
                       <div className="flex items-center justify-between text-[11px] uppercase tracking-widest text-slate-400">
                         <span>Web Technologies</span>
                         <span className="text-[#60A5FA]">BS-CS &bull; Sem 05</span>
