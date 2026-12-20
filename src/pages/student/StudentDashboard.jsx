@@ -5,9 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Award,
-  Briefcase,
   CheckCircle2,
-  ChevronUp,
   Clock,
   Compass,
   Download,
@@ -16,12 +14,10 @@ import {
   FileArchive,
   FileText,
   Image as ImageIcon,
-  LayoutGrid,
   Lock,
   MessageSquare,
   PlayCircle,
   Plus,
-  Timer,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -674,11 +670,44 @@ export const StudentDashboard = () => {
   }
 
   const studentProfile = user?.student_profile;
-  const firstName = (user?.name || 'Student').trim().split(/\s+/)[0];
+  const rawFirst = (user?.name || 'Student').trim().split(/\s+/)[0];
+  const firstName = rawFirst.charAt(0).toUpperCase() + rawFirst.slice(1);
   const readySlidesCount = CAROUSEL_SLOTS.filter(
     (s) => carouselUrls[s.slot] || carouselFiles[s.slot]
   ).length;
-  const completionPct = project && !isEditing ? 100 : Math.round((activeStep / WORKSPACE_STEPS.length) * 100);
+
+  // Real progress starting at 0% when submission is empty
+  const validFundingsCount = fundings.filter(
+    (f) =>
+      f.organization_name.trim() &&
+      /^https?:\/\/.+/i.test(f.application_url.trim()) &&
+      (f.screenshot_url || f.screenshotFile)
+  ).length;
+  const completionPct = Math.min(
+    100,
+    (formData.project_title.trim() ? 5 : 0) +
+      (formData.short_description.trim() ? 5 : 0) +
+      (formData.problem_statement.trim() ? 5 : 0) +
+      (formData.objectives.trim() ? 5 : 0) +
+      (workingImageUrl || workingImageFile ? 15 : 0) +
+      readySlidesCount * 4 +
+      (videoFile || project?.video_file ? 20 : 0) +
+      (documentFile || project?.srs_document_file ? 5 : 0) +
+      (codeFile || project?.code_archive_file ? 5 : 0) +
+      (validFundingsCount > 0 ? 15 : 0)
+  );
+
+  const supervisorNote = (
+    project?.review?.teacher_comments ||
+    project?.review?.title_comments ||
+    ''
+  ).trim();
+  const hasRevisionFlag =
+    project?.review?.review_status === 'Comments' ||
+    project?.review?.title_status === 'Revision Required' ||
+    project?.review?.title_status === 'Rejected';
+  const needsChanges = Boolean(supervisorNote || hasRevisionFlag);
+
   const currentStepMeta = WORKSPACE_STEPS[activeStep - 1] || WORKSPACE_STEPS[0];
   const timerClock = deadlineState?.isEnabled
     ? `${timerParts.hours}:${timerParts.minutes}:${timerParts.seconds}`
@@ -723,24 +752,27 @@ export const StudentDashboard = () => {
 
       {/* 3 Clean Summary Metric Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {/* Card 1: Submission Status */}
+        {/* Card 1: Supervisor Changes Needed */}
         <div className="surface-card p-5 space-y-1.5">
-          <span className="block text-xs font-medium text-slate-500">Submission status</span>
-          <div className="text-xl font-bold tracking-tight text-[#081226]">
-            {isDeadlineClosed && (!project || isEditing)
-              ? 'Closed'
-              : project && !isEditing
-                ? project.review?.review_status || 'Submitted'
-                : 'In progress'}
+          <span className="block text-xs font-medium text-slate-500">Changes needed</span>
+          <div
+            className={`text-xl font-bold tracking-tight ${
+              needsChanges ? 'text-[#1D63FF]' : 'text-[#081226]'
+            }`}
+          >
+            {needsChanges ? 'Changes requested' : 'No changes needed'}
           </div>
-          <span className="block text-xs text-slate-500">
-            {isDeadlineClosed && (!project || isEditing)
-              ? 'Uploads locked after deadline'
-              : project && !isEditing
-                ? `${project.submission_code} • Section ${studentProfile?.section || '5A'}`
+          <span
+            title={supervisorNote || undefined}
+            className="block text-xs text-slate-500 truncate"
+          >
+            {supervisorNote
+              ? supervisorNote
+              : hasRevisionFlag
+                ? `Review status: ${project?.review?.review_status || project?.review?.title_status}`
                 : project
-                  ? 'Editing submission'
-                  : 'Draft submission'}
+                  ? `Status: ${project.review?.review_status || 'Submitted'}`
+                  : 'Supervisor hasn’t requested any changes'}
           </span>
         </div>
 
