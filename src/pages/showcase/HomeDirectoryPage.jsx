@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
@@ -11,7 +11,7 @@ import {
   User,
   X,
 } from 'lucide-react';
-import { getCategories, getShowcaseProjects, resolveImageUrl } from '../../services/api';
+import { getCategories, getShowcaseProjects } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
@@ -21,7 +21,6 @@ export default function HomeDirectoryPage() {
   const { user, isStudent, logout } = useAuth();
   const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
-  const heroRef = useRef(null);
 
   const initialSection = searchParams.get('section');
   const [selectedSection, setSelectedSection] = useState(
@@ -34,9 +33,6 @@ export default function HomeDirectoryPage() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-
-  // Mouse spotlight / subtle parallax state
-  const [mousePos, setMousePos] = useState({ x: 50, y: 35, offsetX: 0, offsetY: 0 });
 
   useEffect(() => {
     const paramSec = searchParams.get('section');
@@ -72,16 +68,6 @@ export default function HomeDirectoryPage() {
     };
   }, []);
 
-  const handleHeroMouseMove = (e) => {
-    if (shouldReduceMotion || !heroRef.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
-    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
-    const offsetX = ((e.clientX - rect.left) / rect.width - 0.5) * 20;
-    const offsetY = ((e.clientY - rect.top) / rect.height - 0.5) * 14;
-    setMousePos({ x: xPct, y: yPct, offsetX, offsetY });
-  };
-
   const handleSectionSelect = (sec) => {
     setSelectedSection(sec);
     if (sec === 'All') {
@@ -89,14 +75,6 @@ export default function HomeDirectoryPage() {
       setSearchParams(searchParams, { replace: true });
     } else {
       setSearchParams({ section: sec }, { replace: true });
-    }
-  };
-
-  const scrollToExplore = (sec = null) => {
-    if (sec) handleSectionSelect(sec);
-    const el = document.getElementById('explore-projects');
-    if (el) {
-      el.scrollIntoView({ behavior: shouldReduceMotion ? 'auto' : 'smooth' });
     }
   };
 
@@ -132,288 +110,58 @@ export default function HomeDirectoryPage() {
     });
   }, [allProjects, selectedSection, selectedCategoryId, searchQuery]);
 
-  const featuredPreview = allProjects[0] || null;
-
   return (
     <div className="min-h-screen flex flex-col bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden">
-      {/* Unified Seamless Midnight Navy Navbar + Hero */}
-      <div
-        ref={heroRef}
-        onMouseMove={handleHeroMouseMove}
-        className="relative overflow-hidden bg-gradient-to-b from-[#081226] via-[#071022] to-[#050B18] text-white"
+      {/* Sleek Single Top Header */}
+      <motion.header
+        initial={shouldReduceMotion ? false : { opacity: 0, y: -10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="sticky top-0 z-40 border-b border-white/10 bg-[#081226]/95 backdrop-blur-md text-white"
       >
-        {/* Interactive Grid spanning cleanly from y=0 */}
-        <div className="hero-grid-pattern pointer-events-none absolute inset-0 opacity-85" />
+        <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <Link to="/" className="min-w-0 group">
+            <span className="block text-sm sm:text-base font-bold tracking-tight text-white group-hover:text-[#60A5FA] transition-colors">
+              Projects for BS-CS 5A 5B 5C
+            </span>
+            <span className="block text-[11px] font-medium text-slate-400">
+              Start Exploring Projects
+            </span>
+          </Link>
 
-        {/* Fancy Opening Light Sweep across grid */}
-        {!shouldReduceMotion && (
-          <motion.div
-            initial={{ x: '-60%', opacity: 0 }}
-            animate={{ x: '160%', opacity: [0, 0.45, 0] }}
-            transition={{ duration: 2.2, ease: [0.22, 1, 0.36, 1], delay: 0.1 }}
-            className="pointer-events-none absolute inset-y-0 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-[#1D63FF]/20 to-transparent"
-          />
-        )}
-
-        {/* Mouse Spotlight */}
-        <div
-          className="pointer-events-none absolute inset-0 transition-opacity duration-300"
-          style={{
-            background: `radial-gradient(640px circle at ${mousePos.x}% ${mousePos.y}%, rgba(29, 99, 255, 0.24), transparent 65%)`,
-          }}
-        />
-
-        {/* Ambient Breathing Orbs */}
-        <motion.div
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { scale: [1, 1.18, 1], opacity: [0.35, 0.65, 0.35] }
-          }
-          transition={{ duration: 7.5, repeat: Infinity, ease: 'easeInOut' }}
-          className="pointer-events-none absolute -top-24 -right-24 h-96 w-96 rounded-full bg-[#1D63FF]/20 blur-3xl"
-        />
-        <motion.div
-          animate={
-            shouldReduceMotion
-              ? undefined
-              : { scale: [1, 1.14, 1], opacity: [0.25, 0.5, 0.25] }
-          }
-          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 1 }}
-          className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-[#38BDF8]/15 blur-3xl"
-        />
-
-        {/* Transparent Seamless Header (Same Canvas Color, Zero Border Seam) */}
-        <motion.header
-          initial={shouldReduceMotion ? false : { opacity: 0, y: -14 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-20 h-16"
-        >
-          <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-            <Link
-              to="/"
-              className="text-sm sm:text-base font-bold tracking-tight text-white hover:text-[#60A5FA] transition-colors shrink-0"
-            >
-              Project Submission Portal
-            </Link>
-
-            <div className="flex items-center gap-2.5 shrink-0">
-              {user ? (
-                <>
-                  <Link
-                    to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
-                    className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
-                  >
-                    <LayoutDashboard className="h-4 w-4" />
-                    <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={logout}
-                    title="Sign out"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors"
-                  >
-                    <LogOut className="h-4 w-4" />
-                  </button>
-                </>
-              ) : (
+          <div className="flex items-center gap-2.5 shrink-0">
+            {user ? (
+              <>
                 <Link
-                  to="/login"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
+                  to={isStudent ? '/student/dashboard' : '/teacher/dashboard'}
+                  className="inline-flex items-center gap-2 rounded-lg bg-[#1D63FF] px-3.5 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
                 >
-                  <span>Sign In</span>
+                  <LayoutDashboard className="h-4 w-4" />
+                  <span>{isStudent ? 'My Workspace' : 'Evaluation Desk'}</span>
                 </Link>
-              )}
-            </div>
-          </div>
-        </motion.header>
-
-        {/* Compact Header Banner */}
-        <section className="relative z-10 mx-auto max-w-7xl px-4 pb-8 pt-4 sm:px-6 sm:pb-10 sm:pt-6 lg:px-8">
-          <div className="grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
-            {/* Header Left: Concise Heading & CTA */}
-            <div className="lg:col-span-7 space-y-5">
-              <h1 className="text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-[2.6rem] lg:leading-[1.12]">
-                {['Projects', 'for', 'BSCS'].map((word, idx) => (
-                  <motion.span
-                    key={word}
-                    initial={
-                      shouldReduceMotion
-                        ? false
-                        : { opacity: 0, y: 18, filter: 'blur(6px)' }
-                    }
-                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                    transition={{
-                      duration: 0.45,
-                      delay: 0.06 + idx * 0.08,
-                      ease: [0.22, 1, 0.36, 1],
-                    }}
-                    className="inline-block mr-2.5"
-                  >
-                    {word}
-                  </motion.span>
-                ))}
-                <motion.span
-                  initial={
-                    shouldReduceMotion
-                      ? false
-                      : { opacity: 0, y: 20, filter: 'blur(6px)' }
-                  }
-                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  transition={{
-                    duration: 0.5,
-                    delay: 0.3,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  className="inline-block bg-gradient-to-r from-[#60A5FA] via-[#38BDF8] to-[#1D63FF] bg-clip-text text-transparent"
-                >
-                  5A 5B 5C
-                </motion.span>
-              </h1>
-
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
-              >
-                <motion.button
+                <button
                   type="button"
-                  whileHover={shouldReduceMotion ? undefined : { scale: 1.03, y: -1 }}
-                  whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-                  onClick={() => scrollToExplore()}
-                  className="inline-flex w-full sm:w-auto items-center justify-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-semibold text-[#081226] shadow-lg shadow-black/25 hover:bg-slate-100 transition-colors"
+                  onClick={logout}
+                  title="Sign out"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-300 hover:bg-white/15 hover:text-white transition-colors"
                 >
-                  <span>Start Exploring Projects</span>
-                  <ArrowRight className="h-4 w-4 text-[#1D63FF]" />
-                </motion.button>
-              </motion.div>
-            </div>
-
-            {/* Header Right: Compact Architectural Visual */}
-            <div className="lg:col-span-5 relative flex items-center justify-center lg:justify-end">
-              <motion.div
-                initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.92, y: 16 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{
-                  type: 'spring',
-                  stiffness: 90,
-                  damping: 17,
-                  delay: 0.16,
-                }}
-                style={
-                  shouldReduceMotion
-                    ? undefined
-                    : {
-                        transform: `perspective(1000px) rotateY(${
-                          mousePos.offsetX * 0.28
-                        }deg) rotateX(${-mousePos.offsetY * 0.28}deg)`,
-                        transition: 'transform 160ms ease-out',
-                      }
-                }
-                className="relative w-full max-w-xs sm:max-w-sm py-2"
+                  <LogOut className="h-4 w-4" />
+                </button>
+              </>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1D63FF] px-4 py-2 text-[13px] font-semibold text-white shadow-sm hover:bg-[#1552D9] transition-colors"
               >
-                {/* Floating Compact Foreground Glass Card */}
-                <motion.div
-                  animate={shouldReduceMotion ? undefined : { y: [0, -6, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-                  className="relative overflow-hidden rounded-2xl border border-white/15 bg-[#0A162F]/85 p-4 shadow-xl shadow-[#1D63FF]/15 backdrop-blur-xl"
-                >
-                  <motion.div
-                    initial={shouldReduceMotion ? false : { scaleX: 0 }}
-                    animate={{ scaleX: 1 }}
-                    transition={{ duration: 0.8, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                    className="origin-left h-0.5 w-full bg-gradient-to-r from-[#1D63FF] via-[#38BDF8] to-transparent mb-3"
-                  />
-
-                  {featuredPreview && featuredPreview.title_image_url ? (
-                    <div className="flex items-center gap-3">
-                      <div className="h-16 w-24 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-[#050B18]">
-                        <img
-                          src={resolveImageUrl(featuredPreview.title_image_url)}
-                          alt={featuredPreview.project_title}
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-xs font-bold text-white">
-                          {featuredPreview.project_title}
-                        </h3>
-                        <p className="truncate text-[11px] text-slate-400 mt-0.5">
-                          {featuredPreview.student_owner?.name || 'BS-CS Student'} &bull;{' '}
-                          {featuredPreview.student_profile?.section || '5A'}
-                        </p>
-                        <Link
-                          to={`/projects/${featuredPreview.id}`}
-                          className="inline-block mt-1.5 text-[11px] font-semibold text-[#60A5FA] hover:underline"
-                        >
-                          View Project &rarr;
-                        </Link>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-2.5 font-mono text-[11px] leading-snug overflow-x-auto">
-                      <div className="flex items-center justify-between text-[10px] uppercase tracking-widest text-slate-400">
-                        <span>BS-CS Showcase</span>
-                        <span className="text-[#60A5FA]">5A &bull; 5B &bull; 5C</span>
-                      </div>
-
-                      <div className="space-y-1 text-slate-200">
-                        {[
-                          { num: '01', text: 'const sections = ["5A", "5B", "5C"];', color: 'text-[#38BDF8]' },
-                          { num: '02', text: 'const carouselImages = 5;', color: 'text-slate-100' },
-                          { num: '03', text: 'const rubricMarks = 50;', color: 'text-[#93C5FD]' },
-                        ].map((line, i) => (
-                          <motion.div
-                            key={line.num}
-                            initial={shouldReduceMotion ? false : { opacity: 0, x: -10 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            transition={{
-                              duration: 0.35,
-                              delay: 0.25 + i * 0.08,
-                              ease: [0.22, 1, 0.36, 1],
-                            }}
-                            className="flex items-center gap-3"
-                          >
-                            <span className="w-4 text-right text-[10px] text-slate-600 select-none">
-                              {line.num}
-                            </span>
-                            <span className={line.color}>{line.text}</span>
-                          </motion.div>
-                        ))}
-                      </div>
-
-                      <div className="flex items-end gap-1 pt-1 h-5">
-                        {[38, 65, 48, 86, 56, 90, 62, 46].map((heightPct, idx) => (
-                          <motion.span
-                            key={idx}
-                            animate={
-                              shouldReduceMotion
-                                ? { scaleY: 1, opacity: 0.8 }
-                                : { scaleY: [0.35, 1, 0.45], opacity: [0.45, 0.95, 0.45] }
-                            }
-                            transition={{
-                              duration: 2 + (idx % 3) * 0.4,
-                              repeat: Infinity,
-                              ease: 'easeInOut',
-                              delay: idx * 0.1,
-                            }}
-                            style={{ height: `${heightPct}%` }}
-                            className="flex-1 origin-bottom rounded-full bg-gradient-to-t from-[#1D63FF] to-[#38BDF8]"
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  )}
-                </motion.div>
-              </motion.div>
-            </div>
+                <span>Sign In</span>
+              </Link>
+            )}
           </div>
-        </section>
-      </div>
+        </div>
+      </motion.header>
 
       {/* Explore Projects Gallery */}
-      <main id="explore-projects" className="flex-1 mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+      <main id="explore-projects" className="flex-1 mx-auto w-full max-w-7xl px-4 py-8 sm:py-10 sm:px-6 lg:px-8">
         {/* Heading + Search + Compact Section & Domain Dropdowns */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>

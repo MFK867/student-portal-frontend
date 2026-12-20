@@ -357,7 +357,7 @@ export const StudentDashboard = () => {
     });
   };
 
-  const handleVideoFile = (file, syntheticEvent = null) => {
+  const handleVideoFile = (file) => {
     setVideoCheckError('');
     setVideoDuration(null);
 
@@ -366,6 +366,8 @@ export const StudentDashboard = () => {
       return;
     }
 
+    setVideoFile(file);
+
     const objectUrl = URL.createObjectURL(file);
     const videoEl = document.createElement('video');
     videoEl.preload = 'metadata';
@@ -373,109 +375,20 @@ export const StudentDashboard = () => {
     videoEl.onloadedmetadata = () => {
       URL.revokeObjectURL(objectUrl);
       const dur = videoEl.duration;
-      if (Number.isNaN(dur) || dur < 90) {
-        setVideoFile(null);
-        setVideoDuration(null);
-        setVideoCheckError(
-          `Explanatory video must be 2–3 minutes (minimum 90 seconds). Selected video is ${Math.round(dur || 0)} seconds.`
-        );
-        if (syntheticEvent?.target) syntheticEvent.target.value = '';
-      } else {
-        setVideoFile(file);
+      if (!Number.isNaN(dur) && Number.isFinite(dur)) {
         setVideoDuration(Math.round(dur));
-        setVideoCheckError('');
       }
     };
 
     videoEl.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      setVideoFile(null);
-      setVideoDuration(null);
-      setVideoCheckError('Unable to read video duration. Please upload a standard MP4 or WebM video file.');
-      if (syntheticEvent?.target) syntheticEvent.target.value = '';
     };
 
     videoEl.src = objectUrl;
   };
 
-  const validateStep = (stepNumber) => {
+  const validateStep = () => {
     setError('');
-    if (stepNumber === 1) {
-      if (!formData.project_title.trim()) {
-        setError('Project title is required.');
-        return false;
-      }
-      if (!formData.short_description.trim()) {
-        setError('Project abstract is required.');
-        return false;
-      }
-      if (!formData.problem_statement.trim()) {
-        setError('Problem statement is required.');
-        return false;
-      }
-      if (!formData.objectives.trim()) {
-        setError('Objectives are required.');
-        return false;
-      }
-      const rollRegex = /^\d{4}-[A-Za-z]{2,5}-[A-Za-z]{2,5}-\d{2,5}$/;
-      for (let i = 0; i < formData.members.length; i++) {
-        const m = formData.members[i];
-        if (!m.student_name.trim()) {
-          setError(`Team member #${i + 1} name is required.`);
-          return false;
-        }
-        if (!rollRegex.test(m.student_id_number.trim())) {
-          setError(
-            `Team member #${i + 1} roll number (${m.student_id_number}) must follow YYYY-DEGREE-MAJOR-ROLL.`
-          );
-          return false;
-        }
-      }
-    }
-    if (stepNumber === 2) {
-      if (!workingImageUrl && !workingImageFile) {
-        setError('Please upload 1 Project Working Picture showing your application in action.');
-        return false;
-      }
-      const missingSlides = CAROUSEL_SLOTS.filter(
-        (s) => !carouselUrls[s.slot] && !carouselFiles[s.slot]
-      );
-      if (missingSlides.length > 0) {
-        setError(
-          `Please upload all 5 Carousel Images. Missing: ${missingSlides
-            .map((s) => s.label)
-            .join(', ')}.`
-        );
-        return false;
-      }
-    }
-    if (stepNumber === 3) {
-      if (videoCheckError) {
-        setError(videoCheckError);
-        return false;
-      }
-      if (!project?.video_file && !videoFile) {
-        setError('Please upload a 2–3 minute explanatory video.');
-        return false;
-      }
-    }
-    if (stepNumber === 4) {
-      for (let i = 0; i < fundings.length; i++) {
-        const f = fundings[i];
-        if (!f.organization_name.trim()) {
-          setError(`Funding #${i + 1}: Organization / grant name is required.`);
-          return false;
-        }
-        if (!/^https?:\/\/.+/i.test(f.application_url.trim())) {
-          setError(`Funding #${i + 1}: Application link must start with http:// or https://.`);
-          return false;
-        }
-        if (!f.screenshot_url && !f.screenshotFile) {
-          setError(`Funding #${i + 1}: Proof screenshot is required.`);
-          return false;
-        }
-      }
-    }
     return true;
   };
 
@@ -559,11 +472,15 @@ export const StudentDashboard = () => {
             return;
           }
         }
-        finalFundings.push({
-          organization_name: item.organization_name.trim(),
-          application_url: item.application_url.trim(),
-          screenshot_url: shotUrl,
-        });
+        const orgVal = item.organization_name.trim();
+        const urlVal = item.application_url.trim();
+        if (orgVal || urlVal || shotUrl) {
+          finalFundings.push({
+            organization_name: orgVal,
+            application_url: urlVal,
+            screenshot_url: shotUrl,
+          });
+        }
       }
 
       const projectImagesPayload = CAROUSEL_SLOTS.map((slotDef) => ({
@@ -576,6 +493,9 @@ export const StudentDashboard = () => {
         ? formData.custom_technologies.split(',').map((s) => s.trim()).filter(Boolean)
         : [];
 
+      const parsedCatId = parseInt(formData.category_id, 10);
+      const safeCatId = Number.isNaN(parsedCatId) ? (categories[0]?.id || 1) : parsedCatId;
+
       const payload = {
         project_title: formData.project_title.trim(),
         short_description: formData.short_description.trim(),
@@ -583,7 +503,7 @@ export const StudentDashboard = () => {
         problem_statement: formData.problem_statement.trim(),
         proposed_solution: formData.proposed_solution.trim() || formData.short_description.trim(),
         objectives: formData.objectives.trim(),
-        category_id: parseInt(formData.category_id, 10),
+        category_id: safeCatId,
         project_type: formData.project_type,
         academic_session: formData.academic_session,
         custom_technologies: customTechList,
@@ -591,19 +511,25 @@ export const StudentDashboard = () => {
         working_image_url: finalWorkingImgUrl || null,
         project_images: projectImagesPayload,
         project_fundings: finalFundings,
-        members: formData.members.map((m) => ({
-          student_name: m.student_name.trim(),
-          student_id_number: m.student_id_number.trim().toUpperCase(),
-          student_email: m.student_email.trim() || null,
-          member_role: 'Member',
-        })),
+        members: formData.members
+          .filter((m) => m.student_name.trim() || m.student_id_number.trim())
+          .map((m) => ({
+            student_name: m.student_name.trim(),
+            student_id_number: m.student_id_number.trim().toUpperCase(),
+            student_email: m.student_email.trim() || null,
+            member_role: 'Member',
+          })),
       };
 
       setWorkingImageUrl(finalWorkingImgUrl);
       setWorkingImageFile(null);
       setCarouselUrls(finalCarouselUrls);
       setCarouselFiles({ ...EMPTY_CAROUSEL_FILES });
-      setFundings(finalFundings.map((f) => ({ ...f, screenshotFile: null })));
+      setFundings(
+        finalFundings.length > 0
+          ? finalFundings.map((f) => ({ ...f, screenshotFile: null }))
+          : [createEmptyFundingRow()]
+      );
 
       let currentProjectId;
       if (project) {
@@ -1328,11 +1254,10 @@ export const StudentDashboard = () => {
                   <div className="space-y-5">
                     <div>
                       <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                        Project Title *
+                        Project Title
                       </label>
                       <input
                         type="text"
-                        required
                         value={formData.project_title}
                         onChange={(e) =>
                           setFormData({ ...formData, project_title: e.target.value })
@@ -1345,10 +1270,9 @@ export const StudentDashboard = () => {
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                          Project Domain *
+                          Project Domain
                         </label>
                         <select
-                          required
                           value={formData.category_id}
                           onChange={(e) =>
                             setFormData({ ...formData, category_id: e.target.value })
@@ -1365,11 +1289,10 @@ export const StudentDashboard = () => {
 
                       <div>
                         <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                          Academic Session *
+                          Academic Session
                         </label>
                         <input
                           type="text"
-                          required
                           value={formData.academic_session}
                           onChange={(e) =>
                             setFormData({ ...formData, academic_session: e.target.value })
@@ -1381,11 +1304,10 @@ export const StudentDashboard = () => {
 
                     <div>
                       <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                        Project Abstract * (shown on public showcase &amp; project detail page)
+                        Project Abstract (shown on public showcase &amp; project detail page)
                       </label>
                       <textarea
                         rows={3}
-                        required
                         value={formData.short_description}
                         onChange={(e) =>
                           setFormData({ ...formData, short_description: e.target.value })
@@ -1398,11 +1320,10 @@ export const StudentDashboard = () => {
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                          Problem Statement *
+                          Problem Statement
                         </label>
                         <textarea
                           rows={3}
-                          required
                           value={formData.problem_statement}
                           onChange={(e) =>
                             setFormData({ ...formData, problem_statement: e.target.value })
@@ -1414,11 +1335,10 @@ export const StudentDashboard = () => {
 
                       <div>
                         <label className="block text-xs font-semibold text-[#081226] mb-1.5">
-                          Objectives *
+                          Objectives
                         </label>
                         <textarea
                           rows={3}
-                          required
                           value={formData.objectives}
                           onChange={(e) =>
                             setFormData({ ...formData, objectives: e.target.value })
@@ -1471,8 +1391,7 @@ export const StudentDashboard = () => {
                         >
                           <input
                             type="text"
-                            required
-                            placeholder="Student Name *"
+                            placeholder="Student Name"
                             value={m.student_name}
                             onChange={(e) =>
                               handleMemberChange(idx, 'student_name', e.target.value)
@@ -1481,8 +1400,7 @@ export const StudentDashboard = () => {
                           />
                           <input
                             type="text"
-                            required
-                            placeholder="Roll No (2024-BS-CS-001) *"
+                            placeholder="Roll No (e.g. 2024-BS-CS-001)"
                             value={m.student_id_number}
                             onChange={(e) =>
                               handleMemberChange(idx, 'student_id_number', e.target.value)
@@ -1518,7 +1436,7 @@ export const StudentDashboard = () => {
                     <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                       <div>
                         <h3 className="text-sm font-bold text-[#081226]">
-                          1. Project Working Picture (Required &bull; 1 Snapshot)
+                          1. Project Working Picture
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
                           Upload one live screenshot demonstrating the working software output
@@ -1553,7 +1471,7 @@ export const StudentDashboard = () => {
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                         <div>
                           <h3 className="text-sm font-bold text-[#081226]">
-                            2. Showcase Carousel Images (Required &bull; {readySlidesCount}/5 Ready)
+                            2. Showcase Carousel Images ({readySlidesCount}/5 Ready)
                           </h3>
                           <p className="text-xs text-slate-500 mt-0.5">
                             Drop up to 5 images at once or assign each showcase slot individually.
@@ -1615,10 +1533,10 @@ export const StudentDashboard = () => {
                       <div className="flex items-center justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-bold text-[#081226]">
-                            Explanatory Video Demonstration * (2&ndash;3 Minutes)
+                            Explanatory Video Demonstration
                           </h3>
                           <p className="text-xs text-slate-500 mt-0.5">
-                            MP4 or WebM video walkthrough (minimum 90 seconds required).
+                            Upload a walkthrough video demonstrating your project.
                           </p>
                         </div>
                         {(project?.video_file || videoFile) && (
@@ -1630,34 +1548,31 @@ export const StudentDashboard = () => {
                       </div>
 
                       <DropZone
-                        accept=".mp4,.webm,.mov,video/mp4,video/webm,video/quicktime"
+                        accept="video/*"
                         title="Drag & drop explanatory video or click to browse"
-                        hint="Duration verified automatically on upload (min. 90s)"
+                        hint="Upload any walkthrough video"
                         statusText={
                           videoFile
-                            ? `${videoFile.name} (${videoDuration}s)`
+                            ? videoDuration
+                              ? `${videoFile.name} (${videoDuration}s)`
+                              : videoFile.name
                             : project?.video_file
                               ? `Attached: ${project.video_file.original_filename}`
                               : ''
                         }
-                        onFiles={(files, ev) => handleVideoFile(files[0] || null, ev)}
+                        onFiles={(files) => handleVideoFile(files[0] || null)}
                       />
-
-                      {videoCheckError && (
-                        <p className="text-xs font-semibold text-rose-600">{videoCheckError}</p>
-                      )}
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                         <h3 className="text-sm font-bold text-[#081226]">
-                          Project Documentation (.pdf / .docx)
+                          Project Documentation
                         </h3>
                         <DropZone
                           compact
-                          accept=".pdf,.doc,.docx"
                           title="Drop Project Documentation"
-                          hint="PDF, DOC, or DOCX report"
+                          hint="Upload your project document"
                           statusText={
                             documentFile
                               ? documentFile.name
@@ -1671,13 +1586,12 @@ export const StudentDashboard = () => {
 
                       <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
                         <h3 className="text-sm font-bold text-[#081226]">
-                          Source Code Archive (.zip)
+                          Source Code Archive
                         </h3>
                         <DropZone
                           compact
-                          accept=".zip,.rar,.7z"
-                          title="Drop Source Code ZIP"
-                          hint="ZIP, RAR, or 7Z source archive"
+                          title="Drop Source Code File"
+                          hint="Upload your project files or archive"
                           statusText={
                             codeFile
                               ? codeFile.name
@@ -1698,7 +1612,7 @@ export const StudentDashboard = () => {
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                       <div>
                         <h3 className="text-sm font-bold text-[#081226]">
-                          Funding Applications (1&ndash;5 Entries) *
+                          Funding Applications (1&ndash;5 Entries)
                         </h3>
                         <p className="text-xs text-slate-500 mt-0.5">
                           Provide organization name, application link, and proof screenshot for each
@@ -1726,11 +1640,10 @@ export const StudentDashboard = () => {
                         >
                           <div className="md:col-span-4">
                             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                              Funding #{idx + 1} Organization *
+                              Funding #{idx + 1} Organization
                             </label>
                             <input
                               type="text"
-                              required
                               value={f.organization_name}
                               onChange={(e) =>
                                 handleFundingChange(idx, 'organization_name', e.target.value)
@@ -1742,11 +1655,10 @@ export const StudentDashboard = () => {
 
                           <div className="md:col-span-4">
                             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                              Application Link (https://...) *
+                              Application Link
                             </label>
                             <input
-                              type="url"
-                              required
+                              type="text"
                               value={f.application_url}
                               onChange={(e) =>
                                 handleFundingChange(idx, 'application_url', e.target.value)
@@ -1758,7 +1670,7 @@ export const StudentDashboard = () => {
 
                           <div className="md:col-span-3">
                             <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                              Proof Screenshot *
+                              Proof Screenshot
                             </label>
                             <label className="flex cursor-pointer items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 hover:border-[#1D63FF]">
                               <span className="truncate">
