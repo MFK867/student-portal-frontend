@@ -73,6 +73,8 @@ export const logoutUser = () => api.post('/logout');
 // ----------------- METADATA API -----------------
 export const getDepartments = () => api.get('/departments');
 export const getCategories = () => api.get('/categories');
+export const getSubmissionDeadline = () => api.get('/submission-deadline');
+export const updateSubmissionDeadline = (data) => api.put('/teacher/submission-deadline', data);
 export const getTechnologies = () => api.get('/technologies');
 
 // ----------------- STUDENT API -----------------

@@ -8,7 +8,8 @@ import {
   Image as ImageIcon,
   MessageSquare,
   CheckCircle2,
-  Clock
+  Clock,
+  Timer,
 } from 'lucide-react';
 import {
   getTeacherSubmissions,
@@ -17,9 +18,18 @@ import {
   decideProjectTitle,
   updateProjectReviewStatus,
   evaluateProject,
+  getSubmissionDeadline,
+  updateSubmissionDeadline,
   downloadProjectFile,
   resolveImageUrl
 } from '../../services/api';
+import {
+  parseDeadlineState,
+  computeRemainingSeconds,
+  formatTimerParts,
+  formatDeadlinePkt,
+  toPktDatetimeLocal,
+} from '../../utils/deadlineTimer';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
@@ -76,15 +86,31 @@ export const TeacherDashboard = () => {
   const [success, setSuccess] = useState('');
   const [previewLightbox, setPreviewLightbox] = useState(null);
 
+  // Submission Deadline Timer Control
+  const [deadlineState, setDeadlineState] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+  const [deadlineInput, setDeadlineInput] = useState('');
+  const [deadlineEnabled, setDeadlineEnabled] = useState(true);
+  const [savingDeadline, setSavingDeadline] = useState(false);
+
   const loadSubmissions = async (autoSelectId = null) => {
     try {
-      const [subsRes, critRes] = await Promise.all([
+      const [subsRes, critRes, dlRes] = await Promise.all([
         getTeacherSubmissions(),
         getEvaluationCriteria(),
+        getSubmissionDeadline().catch(() => ({ data: null })),
       ]);
       const list = subsRes.data || [];
       setSubmissions(list);
       setCriteria(critRes.data || []);
+
+      if (dlRes?.data) {
+        const parsed = parseDeadlineState(dlRes.data);
+        setDeadlineState(parsed);
+        setSecondsLeft(computeRemainingSeconds(parsed));
+        setDeadlineInput(toPktDatetimeLocal(dlRes.data.deadline_iso));
+        setDeadlineEnabled(Boolean(dlRes.data.is_enabled));
+      }
 
       if (list.length > 0) {
         const targetId = autoSelectId || selectedId || list[0].id;
@@ -104,6 +130,39 @@ export const TeacherDashboard = () => {
   useEffect(() => {
     loadSubmissions();
   }, []);
+
+  useEffect(() => {
+    if (!deadlineState) return undefined;
+    const tick = () => setSecondsLeft(computeRemainingSeconds(deadlineState));
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [deadlineState]);
+
+  const handleSaveDeadline = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    if (!deadlineInput) {
+      setError('Please choose a valid deadline date and time.');
+      return;
+    }
+    setSavingDeadline(true);
+    try {
+      const res = await updateSubmissionDeadline({
+        deadline_iso: `${deadlineInput}:00+05:00`,
+        is_enabled: deadlineEnabled,
+      });
+      const parsed = parseDeadlineState(res.data);
+      setDeadlineState(parsed);
+      setSecondsLeft(computeRemainingSeconds(parsed));
+      setSuccess(`Submission deadline updated (${formatDeadlinePkt(res.data.deadline_iso)}).`);
+    } catch (err) {
+      setError(err.response?.data?.detail || 'Failed to update submission deadline.');
+    } finally {
+      setSavingDeadline(false);
+    }
+  };
 
   const loadSubmissionDetail = async (id, critList = criteria) => {
     setLoadingDetail(true);
@@ -306,6 +365,69 @@ export const TeacherDashboard = () => {
           </span>
         </div>
       </div>
+
+      {/* Admin Submission Deadline Timer Control */}
+      <form
+        onSubmit={handleSaveDeadline}
+        className="surface-card p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4"
+      >
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#081226]">
+            <Timer className="w-4 h-4 text-[#1D63FF]" />
+            <span>Submission Deadline Timer Option</span>
+            {deadlineState && (
+              <span
+                className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${
+                  !deadlineState.isEnabled
+                    ? 'border-slate-200 bg-slate-100 text-slate-600'
+                    : secondsLeft <= 0
+                      ? 'border-rose-200 bg-rose-50 text-rose-700'
+                      : 'border-[#1D63FF]/30 bg-[#EFF6FF] text-[#1D63FF]'
+                }`}
+              >
+                {!deadlineState.isEnabled
+                  ? 'Timer Disabled'
+                  : secondsLeft <= 0
+                    ? 'Closed (Uploads Locked)'
+                    : `${formatTimerParts(secondsLeft).formatted} left`}
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-slate-500">
+            Active PKT Deadline:{' '}
+            <span className="font-semibold text-[#081226]">
+              {deadlineState ? formatDeadlinePkt(deadlineState.deadlineIso) : 'Loading...'}
+            </span>
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="datetime-local"
+            value={deadlineInput}
+            onChange={(e) => setDeadlineInput(e.target.value)}
+            className="px-3 py-2 border border-slate-200 rounded-xl text-xs bg-[#F8FAFC] focus:bg-white focus:border-[#1D63FF] focus:outline-none font-mono"
+          />
+
+          <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={deadlineEnabled}
+              onChange={(e) => setDeadlineEnabled(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-[#1D63FF]"
+            />
+            <span>Enforce Lock</span>
+          </label>
+
+          <button
+            type="submit"
+            disabled={savingDeadline}
+            className="btn-electric px-4 py-2 text-xs"
+          >
+            {savingDeadline ? 'Saving...' : 'Update Timer'}
+          </button>
+        </div>
+      </form>
 
       {/* Global Alerts */}
       {error && (

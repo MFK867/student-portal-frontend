@@ -14,9 +14,11 @@ import {
   FileArchive,
   FileText,
   Image as ImageIcon,
+  Lock,
   MessageSquare,
   PlayCircle,
   Plus,
+  Timer,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -29,9 +31,16 @@ import {
   uploadSourceCode,
   uploadTitleImage,
   getCategories,
+  getSubmissionDeadline,
   downloadProjectFile,
   resolveImageUrl,
 } from '../../services/api';
+import {
+  parseDeadlineState,
+  computeRemainingSeconds,
+  formatTimerParts,
+  formatDeadlinePkt,
+} from '../../utils/deadlineTimer';
 import { useAuth } from '../../context/AuthContext';
 import ProjectImageGallery from '../../components/ProjectImageGallery';
 
@@ -190,12 +199,25 @@ export const StudentDashboard = () => {
   const [success, setSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const [deadlineState, setDeadlineState] = useState(null);
+  const [secondsLeft, setSecondsLeft] = useState(0);
+
   const loadInitialData = async () => {
     try {
-      const [projRes, catRes] = await Promise.all([getMySingleProject(), getCategories()]);
+      const [projRes, catRes, dlRes] = await Promise.all([
+        getMySingleProject(),
+        getCategories(),
+        getSubmissionDeadline().catch(() => ({ data: null })),
+      ]);
       const myProj = projRes.data;
       setProject(myProj);
       setCategories(catRes.data || []);
+
+      if (dlRes?.data) {
+        const parsedDl = parseDeadlineState(dlRes.data);
+        setDeadlineState(parsedDl);
+        setSecondsLeft(computeRemainingSeconds(parsedDl));
+      }
 
       if (myProj) {
         setFormData({
@@ -263,6 +285,19 @@ export const StudentDashboard = () => {
   useEffect(() => {
     loadInitialData();
   }, []);
+
+  useEffect(() => {
+    if (!deadlineState) return undefined;
+    const tick = () => {
+      setSecondsLeft(computeRemainingSeconds(deadlineState));
+    };
+    tick();
+    const id = setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, [deadlineState]);
+
+  const isDeadlineClosed = Boolean(deadlineState?.isEnabled && secondsLeft <= 0);
+  const timerParts = formatTimerParts(secondsLeft);
 
   const handleAddMember = () => {
     if (formData.members.length >= 2) {
@@ -456,6 +491,11 @@ export const StudentDashboard = () => {
     e.preventDefault();
     setError('');
     setSuccess('');
+
+    if (isDeadlineClosed) {
+      setError('Submission deadline has passed. Uploads and project modifications are closed.');
+      return;
+    }
 
     if (!validateStep(1)) {
       setActiveStep(1);
@@ -665,7 +705,7 @@ export const StudentDashboard = () => {
             <span>Explore Showcase</span>
           </Link>
 
-          {project && !isEditing && !project.is_locked && (
+          {project && !isEditing && !project.is_locked && !isDeadlineClosed && (
             <button
               type="button"
               onClick={() => {
@@ -680,6 +720,77 @@ export const StudentDashboard = () => {
           )}
         </div>
       </div>
+
+      {/* Live Submission Countdown Timer Banner */}
+      {deadlineState && (
+        <div
+          className={`rounded-2xl border p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm ${
+            isDeadlineClosed
+              ? 'border-rose-300 bg-rose-950 text-white'
+              : 'border-[#1D63FF]/30 bg-[#081226] text-white'
+          }`}
+        >
+          <div className="space-y-1">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
+              {isDeadlineClosed ? <Lock className="w-4 h-4 text-rose-300" /> : <Timer className="w-4 h-4 text-[#60A5FA]" />}
+              <span>
+                {!deadlineState.isEnabled
+                  ? 'Submission Timer (Flexible / Open)'
+                  : isDeadlineClosed
+                    ? 'Submission Window Closed'
+                    : 'Project Submission Countdown Timer'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-300">
+              Deadline:{' '}
+              <span className="font-semibold text-white">
+                {formatDeadlinePkt(deadlineState.deadlineIso)}
+              </span>
+              {isDeadlineClosed
+                ? ' — Uploading new projects, files, or edits is now locked.'
+                : deadlineState.isEnabled
+                  ? ' — Complete all uploads and final submit before the timer reaches zero.'
+                  : ' — Deadline enforcement is currently paused by faculty.'}
+            </p>
+          </div>
+
+          {deadlineState.isEnabled && (
+            <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0 font-mono">
+              {timerParts.days > 0 && (
+                <div className="rounded-xl border border-white/15 bg-white/10 px-3 py-2 text-center min-w-[54px]">
+                  <span className="block text-lg font-extrabold leading-none text-white">
+                    {String(timerParts.days).padStart(2, '0')}
+                  </span>
+                  <span className="block text-[9px] uppercase tracking-wider text-slate-300 mt-1">
+                    Days
+                  </span>
+                </div>
+              )}
+              {[
+                { label: 'Hours', val: timerParts.hours },
+                { label: 'Mins', val: timerParts.minutes },
+                { label: 'Secs', val: timerParts.seconds },
+              ].map((unit) => (
+                <div
+                  key={unit.label}
+                  className={`rounded-xl border px-3 py-2 text-center min-w-[56px] ${
+                    isDeadlineClosed
+                      ? 'border-rose-400/30 bg-rose-900/40'
+                      : 'border-white/15 bg-white/10'
+                  }`}
+                >
+                  <span className="block text-lg font-extrabold leading-none text-white">
+                    {unit.val}
+                  </span>
+                  <span className="block text-[9px] uppercase tracking-wider text-slate-300 mt-1">
+                    {unit.label}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Global Alerts */}
       {error && (
@@ -1073,6 +1184,20 @@ export const StudentDashboard = () => {
               )}
             </div>
           </div>
+        </div>
+      ) : isDeadlineClosed ? (
+        <div className="surface-card p-10 text-center space-y-3 border-rose-200 bg-rose-50/40">
+          <Lock className="w-8 h-8 text-rose-600 mx-auto" />
+          <h2 className="text-lg font-extrabold text-[#081226]">
+            Submission Deadline Passed
+          </h2>
+          <p className="text-xs text-slate-600 max-w-md mx-auto leading-relaxed">
+            The submission window closed on{' '}
+            <span className="font-semibold text-[#081226]">
+              {formatDeadlinePkt(deadlineState?.deadlineIso)}
+            </span>
+            . New uploads and project modifications are no longer accepted.
+          </p>
         </div>
       ) : (
         /* STATE B: 5-Step Guided Submission Workspace */
