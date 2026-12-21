@@ -296,6 +296,11 @@ export const StudentDashboard = () => {
   }, [deadlineState]);
 
   const isDeadlineClosed = Boolean(deadlineState?.isEnabled && secondsLeft <= 0);
+  const isChangesRequired =
+    project?.review?.review_status === 'Changes Required' ||
+    project?.review?.review_status === 'Revision Required' ||
+    project?.review?.title_status === 'Revision Required';
+  const canEditAfterDeadline = Boolean(project && isChangesRequired);
   const timerParts = formatTimerParts(secondsLeft);
 
   const handleAddMember = () => {
@@ -404,7 +409,7 @@ export const StudentDashboard = () => {
     setError('');
     setSuccess('');
 
-    if (isDeadlineClosed) {
+    if (isDeadlineClosed && !canEditAfterDeadline) {
       setError('Submission deadline has passed. Uploads and project modifications are closed.');
       return;
     }
@@ -629,6 +634,8 @@ export const StudentDashboard = () => {
     ''
   ).trim();
   const hasRevisionFlag =
+    project?.review?.review_status === 'Changes Required' ||
+    project?.review?.review_status === 'Revision Required' ||
     project?.review?.review_status === 'Comments' ||
     project?.review?.title_status === 'Revision Required' ||
     project?.review?.title_status === 'Rejected';
@@ -660,7 +667,7 @@ export const StudentDashboard = () => {
             <span>Showcase</span>
           </Link>
 
-          {project && !isEditing && !project.is_locked && !isDeadlineClosed && (
+          {project && !isEditing && (!project.is_locked || isChangesRequired) && (!isDeadlineClosed || isChangesRequired) && (
             <button
               type="button"
               onClick={() => {
@@ -670,7 +677,7 @@ export const StudentDashboard = () => {
               className="btn-electric px-4 py-2 text-xs"
             >
               <Edit3 className="w-3.5 h-3.5" />
-              <span>Edit Project</span>
+              <span>{isChangesRequired ? 'Edit & Resubmit Changes' : 'Edit Project'}</span>
             </button>
           )}
         </div>
@@ -716,12 +723,14 @@ export const StudentDashboard = () => {
           </div>
         </div>
 
-        {/* Card 3: Time Remaining Countdown */}
+        {/* Card 3: Time Remaining Countdown (Student's Section Only) */}
         <div className="surface-card p-5 space-y-1.5">
-          <span className="block text-xs font-medium text-slate-500">Time remaining</span>
+          <span className="block text-xs font-medium text-slate-500">
+            Time remaining (Section {studentProfile?.section || deadlineState?.section || '5A'})
+          </span>
           <div
             className={`text-xl font-bold font-mono tracking-tight ${
-              isDeadlineClosed
+              isDeadlineClosed && !canEditAfterDeadline
                 ? 'text-rose-600'
                 : deadlineState?.isEnabled
                   ? 'text-[#C2410C]'
@@ -737,7 +746,9 @@ export const StudentDashboard = () => {
           <span className="block text-xs text-slate-500 truncate">
             {deadlineState
               ? isDeadlineClosed
-                ? `Closed (${formatDeadlinePkt(deadlineState.deadlineIso)})`
+                ? canEditAfterDeadline
+                  ? 'Editing unlocked for requested changes'
+                  : `Closed (${formatDeadlinePkt(deadlineState.deadlineIso)})`
                 : `Due ${formatDeadlinePkt(deadlineState.deadlineIso)}`
               : 'Checking deadline...'}
           </span>
@@ -870,10 +881,13 @@ export const StudentDashboard = () => {
                   </div>
                 )}
 
-              <p className="text-xs text-slate-200 leading-relaxed">
-                <span className="font-semibold text-white">Evaluator Remarks:</span>{' '}
-                {project.evaluation.overall_feedback || 'No written comments.'}
-              </p>
+              {project.evaluation.overall_feedback &&
+                project.evaluation.overall_feedback.trim() !== '' && (
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    <span className="font-semibold text-white">Evaluator Remarks:</span>{' '}
+                    {project.evaluation.overall_feedback}
+                  </p>
+                )}
             </div>
           )}
 
@@ -1133,7 +1147,7 @@ export const StudentDashboard = () => {
             </div>
           </div>
         </div>
-      ) : isDeadlineClosed ? (
+      ) : isDeadlineClosed && !canEditAfterDeadline ? (
         <div className="surface-card p-10 text-center space-y-3 border-rose-200 bg-rose-50/40">
           <Lock className="w-8 h-8 text-rose-600 mx-auto" />
           <h2 className="text-lg font-extrabold text-[#081226]">

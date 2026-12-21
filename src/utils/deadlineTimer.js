@@ -2,6 +2,7 @@ export function parseDeadlineState(data) {
   if (!data || !data.deadline_unix) return null;
   const serverNowMs = (data.server_now_unix || Math.floor(Date.now() / 1000)) * 1000;
   return {
+    section: data.section || null,
     deadlineIso: data.deadline_iso,
     deadlineUnix: Number(data.deadline_unix),
     isEnabled: Boolean(data.is_enabled),

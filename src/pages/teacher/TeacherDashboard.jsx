@@ -86,12 +86,24 @@ export const TeacherDashboard = () => {
   const [success, setSuccess] = useState('');
   const [previewLightbox, setPreviewLightbox] = useState(null);
 
-  // Submission Deadline Timer Control
+  // Per-Section Submission Deadline Timer Control
+  const [sectionDeadlines, setSectionDeadlines] = useState({});
+  const [deadlineSection, setDeadlineSection] = useState('5C');
   const [deadlineState, setDeadlineState] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [deadlineInput, setDeadlineInput] = useState('');
   const [deadlineEnabled, setDeadlineEnabled] = useState(true);
   const [savingDeadline, setSavingDeadline] = useState(false);
+
+  const applySectionDeadline = (sectionsMap, targetSec, fallbackData = null) => {
+    const raw = sectionsMap?.[targetSec] || fallbackData;
+    if (!raw) return;
+    const parsed = parseDeadlineState(raw);
+    setDeadlineState(parsed);
+    setSecondsLeft(computeRemainingSeconds(parsed));
+    setDeadlineInput(toPktDatetimeLocal(raw.deadline_iso));
+    setDeadlineEnabled(Boolean(raw.is_enabled));
+  };
 
   const loadSubmissions = async (autoSelectId = null) => {
     try {
@@ -105,11 +117,9 @@ export const TeacherDashboard = () => {
       setCriteria(critRes.data || []);
 
       if (dlRes?.data) {
-        const parsed = parseDeadlineState(dlRes.data);
-        setDeadlineState(parsed);
-        setSecondsLeft(computeRemainingSeconds(parsed));
-        setDeadlineInput(toPktDatetimeLocal(dlRes.data.deadline_iso));
-        setDeadlineEnabled(Boolean(dlRes.data.is_enabled));
+        const map = dlRes.data.sections || {};
+        setSectionDeadlines(map);
+        applySectionDeadline(map, deadlineSection, dlRes.data);
       }
 
       if (list.length > 0) {
@@ -139,6 +149,11 @@ export const TeacherDashboard = () => {
     return () => clearInterval(id);
   }, [deadlineState]);
 
+  const handleSelectDeadlineSection = (sec) => {
+    setDeadlineSection(sec);
+    applySectionDeadline(sectionDeadlines, sec);
+  };
+
   const handleSaveDeadline = async (e) => {
     e.preventDefault();
     setError('');
@@ -150,13 +165,14 @@ export const TeacherDashboard = () => {
     setSavingDeadline(true);
     try {
       const res = await updateSubmissionDeadline({
+        section: deadlineSection,
         deadline_iso: `${deadlineInput}:00+05:00`,
         is_enabled: deadlineEnabled,
       });
-      const parsed = parseDeadlineState(res.data);
-      setDeadlineState(parsed);
-      setSecondsLeft(computeRemainingSeconds(parsed));
-      setSuccess(`Submission deadline updated (${formatDeadlinePkt(res.data.deadline_iso)}).`);
+      const map = res.data.sections || {};
+      setSectionDeadlines(map);
+      applySectionDeadline(map, deadlineSection, res.data);
+      setSuccess(`Section ${deadlineSection} deadline updated (${formatDeadlinePkt(res.data.deadline_iso)}).`);
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to update submission deadline.');
     } finally {
@@ -270,14 +286,9 @@ export const TeacherDashboard = () => {
     }
   };
 
-  // Save / Publish 50-Mark Evaluation
+  // Save / Publish 50-Mark Evaluation (Evaluator feedback is optional)
   const handleSaveEvaluation = async (publish = false) => {
     if (!selectedId) return;
-
-    if (!overallFeedback.trim()) {
-      setError('Please provide written evaluator feedback before saving evaluation.');
-      return;
-    }
 
     for (const c of criteria) {
       const val = parseFloat(scores[c.id]) || 0;
@@ -394,7 +405,7 @@ export const TeacherDashboard = () => {
             )}
           </div>
           <p className="text-[11px] text-slate-500">
-            Active PKT Deadline:{' '}
+            Section <span className="font-bold text-[#081226]">{deadlineSection}</span> PKT Deadline:{' '}
             <span className="font-semibold text-[#081226]">
               {deadlineState ? formatDeadlinePkt(deadlineState.deadlineIso) : 'Loading...'}
             </span>
@@ -402,6 +413,23 @@ export const TeacherDashboard = () => {
         </div>
 
         <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 w-full lg:w-auto">
+          <div className="inline-flex rounded-xl border border-slate-200 bg-[#F8FAFC] p-1">
+            {['5A', '5B', '5C'].map((sec) => (
+              <button
+                key={sec}
+                type="button"
+                onClick={() => handleSelectDeadlineSection(sec)}
+                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
+                  deadlineSection === sec
+                    ? 'bg-[#081226] text-white shadow-sm'
+                    : 'text-slate-600 hover:text-[#081226]'
+                }`}
+              >
+                {sec}
+              </button>
+            ))}
+          </div>
+
           <input
             type="datetime-local"
             value={deadlineInput}
@@ -840,10 +868,11 @@ export const TeacherDashboard = () => {
                   </span>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
                     { id: 'Submitted', icon: CheckCircle2 },
                     { id: 'In-Review', icon: Clock },
+                    { id: 'Changes Required', icon: MessageSquare },
                     { id: 'Comments', icon: MessageSquare },
                   ].map((st) => {
                     const Icon = st.icon;
@@ -865,6 +894,9 @@ export const TeacherDashboard = () => {
                     );
                   })}
                 </div>
+                <p className="text-[11px] text-slate-500">
+                  Choosing <span className="font-semibold text-[#081226]">Changes Required</span> unlocks the project so the student can edit and re-upload even after the deadline.
+                </p>
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -988,14 +1020,13 @@ export const TeacherDashboard = () => {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    Written Evaluator Feedback *
+                    Written Evaluator Feedback (Optional)
                   </label>
                   <textarea
                     rows={3}
                     value={overallFeedback}
                     onChange={(e) => setOverallFeedback(e.target.value)}
-                    placeholder="Enter overall remarks on UI, mapping, implementation completion, video, documentation, and funding..."
-                    required
+                    placeholder="Optional overall remarks (only shown to student if written)..."
                     className="w-full px-3.5 py-2.5 bg-slate-50/60 focus:bg-white border border-slate-200 rounded-xl text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-900 leading-relaxed"
                   />
                 </div>
