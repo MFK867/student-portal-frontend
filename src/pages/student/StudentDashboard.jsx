@@ -841,38 +841,34 @@ export const StudentDashboard = () => {
                 <div className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-[#60A5FA]" />
                   <span className="text-xs font-bold uppercase tracking-wider text-white">
-                    Final Evaluation Result
+                    Evaluation Feedback
                   </span>
                 </div>
-                <span className="text-sm font-extrabold font-mono text-[#93C5FD]">
-                  {project.evaluation.total_marks} / 50 Marks (
-                  {project.evaluation.percentage?.toFixed(1)}%) &bull; Grade:{' '}
-                  {project.evaluation.overall_grade}
+                <span className="text-xs font-semibold text-[#93C5FD]">
+                  Evaluated by {project.evaluation.evaluator_name || 'Hassan Abbas'}
                 </span>
               </div>
 
-              {project.evaluation.scores && project.evaluation.scores.length > 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {project.evaluation.scores.map((sc) => (
-                    <div
-                      key={sc.criteria_id}
-                      className="bg-white/10 border border-white/15 rounded-xl p-3 space-y-1"
-                    >
-                      <span className="text-[11px] font-medium text-slate-300 block truncate">
-                        {sc.criteria_name}
-                      </span>
-                      <span className="text-sm font-bold font-mono text-white block">
-                        {sc.obtained_marks} / {sc.maximum_marks}
-                      </span>
-                      {sc.comments && (
-                        <span className="text-[11px] text-slate-300 block leading-snug">
-                          {sc.comments}
-                        </span>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              {project.evaluation.scores &&
+                project.evaluation.scores.some((sc) => sc.comments) && (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {project.evaluation.scores
+                      .filter((sc) => sc.comments)
+                      .map((sc) => (
+                        <div
+                          key={sc.criteria_id}
+                          className="bg-white/10 border border-white/15 rounded-xl p-3 space-y-1"
+                        >
+                          <span className="text-[11px] font-semibold text-[#93C5FD] block truncate">
+                            {sc.criteria_name}
+                          </span>
+                          <span className="text-xs text-slate-200 block leading-snug">
+                            {sc.comments}
+                          </span>
+                        </div>
+                      ))}
+                  </div>
+                )}
 
               <p className="text-xs text-slate-200 leading-relaxed">
                 <span className="font-semibold text-white">Evaluator Remarks:</span>{' '}
